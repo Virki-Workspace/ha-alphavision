@@ -20,9 +20,11 @@ itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.
 ## What it does
 
 - **Alarm panels:** one per section, plus *Whole system* with **Away** (all sections) and **Home / Night** (the
-  sections you choose, for example the ground floor only). Sections are read from the panel.
+  sections you choose, for example the ground floor only). Sections and their names are read from the panel.
 - **Zones:** every zone is a sensor (door, window, smoke or motion), also while the system is disarmed: use your
-  door contacts and motion detectors for lights and automations. Tamper and masking are separate.
+  door contacts and motion detectors for lights and automations. Each zone is its own device, linked to the panel:
+  a zone whose name starts with a room number ("0.08 PIR KITCHEN") goes into the area with that number ("0.08 -
+  Kitchen"). Tamper and masking are separate diagnostic sensors, with a repair notice while a detector is tampered.
 - **Fire and intrusion apart:** *Fire alarm* and *Intrusion alarm* sensors, so you can give each its own lights and
   voice messages (examples in [examples/automations.yaml](examples/automations.yaml)).
 - **Ready to arm** per section: see whether a door or window is still open before you arm.
@@ -80,6 +82,7 @@ does not take over the old entities.
 | Encryption key | Change the key. Leave empty to keep it. |
 | Ask for a code when arming / disarming | Separately. A typed code is checked by the panel itself. Recommended for disarming on a wall tablet. |
 | Sections for Home and Night | Comma-separated, for example `1`. |
+| Section names | Only if the panel gives none, for example `1=House, 2=Garage`. |
 | Fire zone types | Zone type numbers that are fire zones (see a zone's `sensor_type` attribute). Zones with smoke or fire in their name always count. |
 | Show bypass switches | Off by default. Never shown for fire zones. |
 

@@ -5,6 +5,7 @@
         "title": "Mit der Alarmzentrale verbinden",
         "description": "Aktivieren Sie zuerst die generische Schnittstelle in der Zentrale (TCP, Basisverschlüsselung). Es ist nur eine Verbindung gleichzeitig möglich: Schließen Sie die Installationssoftware, solange Home Assistant verbunden ist.",
         "data": {
+          "name": "Name",
           "host": "Host",
           "port": "Port",
           "shared_key": "Verschlüsselungsschlüssel",
@@ -39,7 +40,7 @@
     "step": {
       "init": {
         "title": "Optionen der Alarmzentrale",
-        "description": "Code und Schlüssel leer lassen, um die gespeicherten Werte zu behalten. Brandmeldertypen: Zonentypnummern (siehe Zonenattribute), die als Brandzone gelten; Zonen mit Rauch oder Brand im Namen gelten immer.",
+        "description": "Code und Schlüssel leer lassen, um die gespeicherten Werte zu behalten. Brandmeldertypen: Zonentypnummern (siehe Zonenattribute), die als Brandzone gelten; Zonen mit Rauch oder Brand im Namen gelten immer. Bereichsnamen: nur nötig, wenn die Zentrale keine liefert.",
         "data": {
           "user_code": "Benutzercode der Zentrale",
           "shared_key": "Verschlüsselungsschlüssel",
@@ -47,7 +48,8 @@
           "require_code_disarm": "Code beim Unscharfschalten abfragen",
           "home_sections": "Bereiche für Zuhause und Nacht (durch Kommas getrennt)",
           "fire_zone_types": "Brandzonentypen (Zahlen durch Kommas getrennt)",
-          "enable_bypass": "Sperrschalter anzeigen (nie für Brandzonen)"
+          "enable_bypass": "Sperrschalter anzeigen (nie für Brandzonen)",
+          "section_names": "Bereichsnamen, falls die Zentrale keine liefert (zum Beispiel 1=Haus, 2=Garage)"
         }
       }
     }
@@ -63,10 +65,13 @@
     },
     "binary_sensor": {
       "zone_tamper": {
-        "name": "{zone} Sabotage"
+        "name": "Sabotage"
       },
       "section_ready": {
         "name": "Bereich {section} bereit zum Scharfschalten"
+      },
+      "section_ready_named": {
+        "name": "{name} bereit zum Scharfschalten"
       },
       "fire": {
         "name": "Feueralarm"
@@ -91,7 +96,7 @@
         "name": "Gehtest"
       },
       "bypass": {
-        "name": "{zone} sperren"
+        "name": "Sperren"
       }
     },
     "button": {
@@ -108,6 +113,10 @@
     "panel_unreachable": {
       "title": "{title}: Zentrale nicht erreichbar",
       "description": "Home Assistant kann die Alarmzentrale nicht erreichen. Prüfen Sie Netzwerk und Stromversorgung der Zentrale; dieser Hinweis verschwindet, sobald die Verbindung wieder funktioniert."
+    },
+    "zone_tamper": {
+      "title": "{title}: Sabotage an {zone}",
+      "description": "Der Melder {zone} meldet Sabotage: Er wurde geöffnet, entfernt oder abgedeckt. Dieser Hinweis verschwindet, sobald der Melder wieder in Ordnung ist."
     }
   }
 }

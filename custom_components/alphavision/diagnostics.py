@@ -30,6 +30,9 @@ async def async_get_config_entry_diagnostics(hass, entry):
     return {
         "entry": async_redact_data({"data": dict(entry.data), "options": dict(entry.options)}, REDACT),
         "sections": data.get("sections"),
+        "section_names": coordinator.section_names,
+        # Raw section arrangement answer (0x0131), to confirm its layout.
+        "section_names_raw": coordinator.section_names_raw.hex() if coordinator.section_names_raw else None,
         "zones": {
             idx: {k: z.get(k) for k in ("name", "status", "bypassed", "sensor_type", "reaction")}
             for idx, z in data.get("inputs", {}).items()

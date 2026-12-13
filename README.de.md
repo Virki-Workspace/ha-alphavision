@@ -18,7 +18,9 @@ nutzt dieselbe Schnittstelle und sollte ebenfalls funktionieren, ist aber noch n
 - **Alarmzentralen-Entitäten:** eine pro Bereich und *Gesamtsystem* mit **Abwesend** (alle Bereiche) und
   **Zuhause / Nacht** (die gewählten Bereiche). Die Bereiche werden aus der Zentrale gelesen.
 - **Zonen:** jede Zone ist ein Sensor (Tür, Fenster, Rauch, Bewegung, Glasbruch, Wasser, CO, Panik), auch im
-  unscharfen Zustand. Sabotage und Abdeckung separat.
+  unscharfen Zustand. Jede Zone ist ein eigenes Gerät, verbunden mit der Zentrale; beginnt ihr Name mit einer
+  Raumnummer ("0.08 PIR KÜCHE"), kommt sie in den Bereich mit dieser Nummer. Sabotage und Abdeckung separat, mit einem
+  Reparaturhinweis bei Sabotage.
 - **Feuer und Einbruch getrennt:** Sensoren *Feueralarm* und *Einbruchalarm* (Beispiele in
   [examples/automations.yaml](examples/automations.yaml)).
 - **Bereit zum Scharfschalten** pro Bereich, **live** (Ereignis `alphavision_event`), **Gehtest** mit Meldung pro

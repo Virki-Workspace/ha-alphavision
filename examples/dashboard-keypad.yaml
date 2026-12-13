@@ -1,7 +1,8 @@
 # Virtual keypad dashboard for the AlphaVision integration.
 # Settings > Dashboards > Add dashboard > New dashboard from scratch,
 # then open it, ⋮ > Edit dashboard > ⋮ > Raw configuration editor, and paste this.
-# Replace "alarm_panel" in the entity ids with the name of your panel entry.
+# Replace "alarm_panel" in the entity ids with the name of your panel entry, and "section_1" with the
+# section name when the panel gives one (for example alarm_control_panel.alarm_panel_house).
 # Tip for a wall tablet: turn on "Ask for a code when disarming" in the options.
 title: Alarm
 views:

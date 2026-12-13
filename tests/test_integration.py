@@ -4,6 +4,10 @@ from unittest.mock import patch
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alphavision.const import DOMAIN
@@ -23,17 +27,30 @@ async def _setup(hass: HomeAssistant, options=None):
     return entry, fake
 
 
+def device(hass, entry, identifier):
+    """Look a device up; Home Assistant before 2026.10 has no per-entry lookup."""
+    devices = dr.async_get(hass)
+    if hasattr(devices, "async_get_device_by_identifier"):
+        return devices.async_get_device_by_identifier((DOMAIN, identifier), entry.entry_id)
+    return devices.async_get_device(identifiers={(DOMAIN, identifier)})
+
+
+def zone_id(hass, entry, platform, key):
+    """Entity id of a zone entity, found by its unique id (key such as input_1_tamper)."""
+    return er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
+
+
 async def test_entities_and_states(hass: HomeAssistant) -> None:
     entry, fake = await _setup(hass)
-    assert hass.states.get("alarm_control_panel.alarm_panel_section_1").state == "disarmed"
+    assert hass.states.get("alarm_control_panel.alarm_panel_huis").state == "disarmed"
     assert hass.states.get("alarm_control_panel.alarm_panel_whole_system").state == "disarmed"
-    assert hass.states.get("binary_sensor.alarm_panel_section_1_ready_to_arm").state == "on"
-    assert hass.states.get("binary_sensor.alarm_panel_section_2_ready_to_arm").state == "off"
-    assert hass.states.get("binary_sensor.alarm_panel_0_01_deur_voor").attributes["device_class"] == "door"
-    assert hass.states.get("binary_sensor.alarm_panel_1_01_rook_overloop").attributes["device_class"] == "smoke"
+    assert hass.states.get("binary_sensor.alarm_panel_huis_ready_to_arm").state == "on"
+    assert hass.states.get("binary_sensor.alarm_panel_garage_ready_to_arm").state == "off"
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_1")).attributes["device_class"] == "door"
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_3")).attributes["device_class"] == "smoke"
     assert hass.states.get("binary_sensor.alarm_panel_fire_alarm").state == "off"
     # no bypass switches unless enabled
-    assert hass.states.get("switch.alarm_panel_0_01_deur_voor_bypass") is None
+    assert zone_id(hass, entry, "switch", "input_1_bypass") is None
     assert hass.states.get("switch.alarm_panel_walk_test").state == "off"
 
 
@@ -55,23 +72,23 @@ async def test_home_arms_only_home_sections(hass: HomeAssistant) -> None:
 
 async def test_code_required_for_disarm_only(hass: HomeAssistant) -> None:
     entry, fake = await _setup(hass, {"require_code_disarm": True})
-    state = hass.states.get("alarm_control_panel.alarm_panel_section_1")
+    state = hass.states.get("alarm_control_panel.alarm_panel_huis")
     assert state.attributes["code_format"] == "number"
     assert state.attributes["code_arm_required"] is False
     # arm without code works
     await hass.services.async_call(
         "alarm_control_panel", "alarm_arm_away",
-        {"entity_id": "alarm_control_panel.alarm_panel_section_1"}, blocking=True,
+        {"entity_id": "alarm_control_panel.alarm_panel_huis"}, blocking=True,
     )
     # disarm without code is refused by HA
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
             "alarm_control_panel", "alarm_disarm",
-            {"entity_id": "alarm_control_panel.alarm_panel_section_1"}, blocking=True,
+            {"entity_id": "alarm_control_panel.alarm_panel_huis"}, blocking=True,
         )
     await hass.services.async_call(
         "alarm_control_panel", "alarm_disarm",
-        {"entity_id": "alarm_control_panel.alarm_panel_section_1", "code": "5678"}, blocking=True,
+        {"entity_id": "alarm_control_panel.alarm_panel_huis", "code": "5678"}, blocking=True,
     )
     assert fake.sent[-1] == ("disarm", [1], "5678")
 
@@ -95,9 +112,9 @@ async def test_walk_test_and_fire(hass: HomeAssistant) -> None:
 
 
 async def test_bypass_never_for_fire_zone(hass: HomeAssistant) -> None:
-    await _setup(hass, {"enable_bypass": True})
-    assert hass.states.get("switch.alarm_panel_0_01_deur_voor_bypass") is not None
-    assert hass.states.get("switch.alarm_panel_1_01_rook_overloop_bypass") is None
+    entry, _ = await _setup(hass, {"enable_bypass": True})
+    assert zone_id(hass, entry, "switch", "input_1_bypass") is not None
+    assert zone_id(hass, entry, "switch", "input_3_bypass") is None
 
 
 async def test_events_fire_on_bus(hass: HomeAssistant) -> None:
@@ -110,7 +127,7 @@ async def test_events_fire_on_bus(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert seen and seen[0]["id"] == 1
     assert hass.states.get("binary_sensor.alarm_panel_intrusion_alarm").state == "on"
-    assert hass.states.get("alarm_control_panel.alarm_panel_section_2").state == "triggered"
+    assert hass.states.get("alarm_control_panel.alarm_panel_garage").state == "triggered"
     assert hass.states.get("sensor.alarm_panel_last_event").state == "INBRAAK"
 
 
@@ -122,12 +139,119 @@ async def test_zone_change_while_disarmed_is_live(hass: HomeAssistant) -> None:
         "custom_components.alphavision.coordinator.ZONE_REFRESH", 0.02
     ):
         entry, fake = await _setup(hass)
-        assert hass.states.get("binary_sensor.alarm_panel_0_01_deur_voor").state == "off"
+        assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_1")).state == "off"
         fake.zones[3] = 0x01  # zone 1 (door) opens, system disarmed
         for _ in range(50):
             await asyncio.sleep(0.02)
             await hass.async_block_till_done()
-            if hass.states.get("binary_sensor.alarm_panel_0_01_deur_voor").state == "on":
+            if hass.states.get(zone_id(hass, entry, "binary_sensor", "input_1")).state == "on":
                 break
-        assert hass.states.get("binary_sensor.alarm_panel_0_01_deur_voor").state == "on"
-        assert hass.states.get("alarm_control_panel.alarm_panel_section_1").state == "disarmed"
+        assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_1")).state == "on"
+        assert hass.states.get("alarm_control_panel.alarm_panel_huis").state == "disarmed"
+
+
+async def test_zones_are_devices_in_their_room(hass: HomeAssistant) -> None:
+    """Each zone is a device linked to the panel, placed in the room with its number."""
+    hal = ar.async_get(hass).async_create("0.02 - Hal")
+    ar.async_get(hass).async_create("0.1 - Elsewhere")  # 0.1 is not 0.01
+    ar.async_get(hass).async_create("0.02a - Meter cabinet")  # 0.02a is not 0.02
+    entry, _ = await _setup(hass)
+    devices = dr.async_get(hass)
+    panel = device(hass, entry, entry.entry_id)
+    hall = device(hass, entry, f"{entry.entry_id}_zone_2")
+    door = device(hass, entry, f"{entry.entry_id}_zone_1")
+    assert hall.name == "0.02 PIR HAL" and hall.via_device_id == panel.id
+    assert hall.area_id == hal.id
+    assert door.area_id is None  # no room 0.01
+    # tamper and the zone itself belong to the zone device
+    entities = er.async_get(hass)
+    assert entities.async_get(zone_id(hass, entry, "binary_sensor", "input_2_tamper")).device_id == hall.id
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_2")).name == "0.02 PIR HAL"
+
+
+async def test_area_chosen_by_user_is_kept(hass: HomeAssistant) -> None:
+    hal = ar.async_get(hass).async_create("0.02 - Hal")
+    other = ar.async_get(hass).async_create("Kelder")
+    entry, _ = await _setup(hass)
+    devices = dr.async_get(hass)
+    hall = device(hass, entry, f"{entry.entry_id}_zone_2")
+    devices.async_update_device(hall.id, area_id=other.id)
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=FakeClient("x")):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert devices.async_get(hall.id).area_id == other.id != hal.id
+
+
+async def test_tamper_raises_repair_notice(hass: HomeAssistant) -> None:
+    entry, fake = await _setup(hass)
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    issue_id = f"zone_tamper_{entry.entry_id}_2"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    fake.zones[3 + 2 * 1] = 0x02  # zone 2 tamper
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert issue is not None and issue.translation_placeholders["zone"] == "0.02 PIR HAL"
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_2_tamper")).state == "on"
+    fake.zones[3 + 2 * 1] = 0x00
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_section_names_from_options_win(hass: HomeAssistant) -> None:
+    entry, _ = await _setup(hass, {"section_names": "2=Schuur"})
+    assert hass.states.get("alarm_control_panel.alarm_panel_huis") is not None
+    assert hass.states.get("alarm_control_panel.alarm_panel_schuur") is not None
+
+
+async def test_unreadable_section_names_fall_back(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    fake = FakeClient("x")
+    fake.section_names_raw = b"\x00\x01\x00\x07\x91\x02"  # no text
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get("alarm_control_panel.alarm_panel_section_1") is not None
+
+
+async def test_config_flow_names_panel_in_language(hass: HomeAssistant) -> None:
+    hass.config.language = "nl"
+    fake = FakeClient("x")
+    with patch("custom_components.alphavision.config_flow.AlphaVisionClient", return_value=fake), patch(
+        "custom_components.alphavision.AlphaVisionClient", return_value=fake
+    ):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        name_field = next(k for k in result["data_schema"].schema if str(k) == "name")
+        assert name_field.default() == "Alarmcentrale"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"name": "Alarmcentrale", "host": "192.0.2.11", "port": 6502}
+        )
+        await hass.async_block_till_done()
+    assert result["type"] == "create_entry" and result["title"] == "Alarmcentrale"
+    assert "name" not in result["data"]
+
+
+async def test_default_section_names_are_skipped(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    fake = FakeClient("x")
+    fake.section_names_raw = b"\x00\x01\x00HUIS\x00\x00SECTIE 2\x00"
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get("alarm_control_panel.alarm_panel_huis") is not None
+    assert hass.states.get("alarm_control_panel.alarm_panel_section_2") is not None
+
+
+async def test_section_names_need_one_per_section(hass: HomeAssistant) -> None:
+    """Three names for two sections: the layout is not what we expect, so none are used."""
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    fake = FakeClient("x")
+    fake.section_names_raw = b"\x00\x01\x00HUIS\x00GARAGE\x00SCHUUR\x00"
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get("alarm_control_panel.alarm_panel_section_1") is not None

@@ -82,6 +82,7 @@ class AlphaVisionDeviceStatusSensor(AlphaVisionEntity, SensorEntity):
 
     _attr_translation_key = "device_status"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False  # for developers mapping the layout
 
     def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
         super().__init__(coordinator, "device_status")

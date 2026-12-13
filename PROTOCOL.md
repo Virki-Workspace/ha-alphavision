@@ -55,8 +55,9 @@ value 0) over header and encrypted body. All numbers are big-endian.
 | 0x0102 | 0x0103 | Event, pushed by the panel. The client acknowledges each with 0x0103 and the event id. |
 | 0x0108 | 0x0107 | Device status (modules). Layout *to confirm*; shown raw. |
 | 0x0109 | | Clear alarm memory. Data and answer *to confirm*. |
+| 0x0130 | 0x0131 | Section names. Request data assumed `00 01` as for zones; answer layout *to confirm*. Names are used only when the answer holds readable text, one per section; the raw answer is in the diagnostics. |
 
-Other commands exist (ready-to-arm, section and group names, flush event buffer, general response) but are not used.
+Other commands exist (ready-to-arm, group names, flush event buffer, general response) but are not used.
 
 **User code:** the digits packed two per byte ("1234" → 12 34), at most 8 digits, the rest of the 8-byte field zero.
 

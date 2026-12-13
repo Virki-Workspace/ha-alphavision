@@ -8,5 +8,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Virki-Workspace/ha-alphavision/issues",
   "requirements": ["pycryptodome>=3.19.0"],
-  "version": "3.0.0"
+  "version": "3.1.0b1"
 }

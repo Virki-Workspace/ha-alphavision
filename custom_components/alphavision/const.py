@@ -7,6 +7,7 @@ CONF_REQUIRE_CODE_ARM = "require_code_arm"
 CONF_REQUIRE_CODE_DISARM = "require_code_disarm"
 CONF_ENABLE_BYPASS = "enable_bypass"
 CONF_HOME_SECTIONS = "home_sections"
+CONF_SECTION_NAMES = "section_names"
 DEFAULT_PORT = 6502
 CONF_FIRE_ZONE_TYPES = "fire_zone_types"
 # Zone type numbers that are fire zones; to be confirmed on a real panel.
@@ -17,6 +18,11 @@ AUTH_FAILURE_LIMIT = 10
 
 MANUFACTURER = "Alphatronics"
 MODEL = "AlphaVision"
+MODEL_ZONE = "Zone"
+
+# Name of the panel device when it is added, by Home Assistant language.
+DEFAULT_NAMES = {"nl": "Alarmcentrale", "de": "Alarmzentrale", "es": "Central de alarma"}
+DEFAULT_NAME = "Alarm panel"
 DEFAULT_HOME_SECTIONS = "1"
 
 # Section states in the section status answer (0x0117).

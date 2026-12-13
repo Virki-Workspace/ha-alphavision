@@ -5,6 +5,7 @@
         "title": "Verbinden met de alarmcentrale",
         "description": "Zet eerst de generieke interface aan op de centrale (TCP, basisversleuteling). Er kan maar één verbinding tegelijk zijn: sluit de installatiesoftware zolang Home Assistant verbonden is.",
         "data": {
+          "name": "Naam",
           "host": "Host",
           "port": "Poort",
           "shared_key": "Versleutelingssleutel",
@@ -39,7 +40,7 @@
     "step": {
       "init": {
         "title": "Opties alarmcentrale",
-        "description": "Laat code en sleutel leeg om de opgeslagen waarden te houden. Brandzonetypes: zonetypenummers (zie de kenmerken van een zone) die als brandzone tellen; zones met rook of brand in de naam tellen altijd.",
+        "description": "Laat code en sleutel leeg om de opgeslagen waarden te houden. Brandzonetypes: zonetypenummers (zie de kenmerken van een zone) die als brandzone tellen; zones met rook of brand in de naam tellen altijd. Sectienamen: alleen nodig als de centrale ze niet geeft.",
         "data": {
           "user_code": "Gebruikerscode van de centrale",
           "shared_key": "Versleutelingssleutel",
@@ -47,7 +48,8 @@
           "require_code_disarm": "Code vragen bij uitschakelen",
           "home_sections": "Secties voor Thuis en Nacht (met komma's)",
           "fire_zone_types": "Brandzonetypes (nummers met komma's)",
-          "enable_bypass": "Overbruggingsschakelaars tonen (nooit voor brandzones)"
+          "enable_bypass": "Overbruggingsschakelaars tonen (nooit voor brandzones)",
+          "section_names": "Sectienamen, als de centrale ze niet geeft (bijvoorbeeld 1=Huis, 2=Garage)"
         }
       }
     }
@@ -63,10 +65,13 @@
     },
     "binary_sensor": {
       "zone_tamper": {
-        "name": "{zone} sabotage"
+        "name": "Sabotage"
       },
       "section_ready": {
         "name": "Sectie {section} gereed om in te schakelen"
+      },
+      "section_ready_named": {
+        "name": "{name} gereed om in te schakelen"
       },
       "fire": {
         "name": "Brandalarm"
@@ -91,7 +96,7 @@
         "name": "Looptest"
       },
       "bypass": {
-        "name": "{zone} overbruggen"
+        "name": "Overbruggen"
       }
     },
     "button": {
@@ -108,6 +113,10 @@
     "panel_unreachable": {
       "title": "{title}: centrale niet bereikbaar",
       "description": "Home Assistant kan de alarmcentrale niet bereiken. Controleer het netwerk en de voeding van de centrale; deze melding verdwijnt zodra de verbinding weer werkt."
+    },
+    "zone_tamper": {
+      "title": "{title}: sabotage bij {zone}",
+      "description": "De melder {zone} meldt sabotage: hij is geopend, verwijderd of afgedekt. Deze melding verdwijnt zodra de melder weer in orde is."
     }
   }
 }

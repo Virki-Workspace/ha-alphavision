@@ -23,7 +23,7 @@ from homeassistant.const import EntityCategory
 
 from .const import DOMAIN, SECTION_READY, ZONE_ALARM, ZONE_MASKING, ZONE_TAMPER
 from .coordinator import AlphaVisionCoordinator
-from .entity import AlphaVisionEntity
+from .entity import AlphaVisionEntity, AlphaVisionZoneEntity
 from .zones import is_fire_zone, zone_device_class
 
 
@@ -41,14 +41,17 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(entities)
 
 
-class AlphaVisionZoneSensor(AlphaVisionEntity, BinarySensorEntity):
-    """A zone: on when the zone detects (open door, movement, smoke)."""
+class AlphaVisionZoneSensor(AlphaVisionZoneEntity, BinarySensorEntity):
+    """A zone: on when the zone detects (open door, movement, smoke).
+
+    The main entity of its zone device, so it carries the zone name as programmed in the panel.
+    """
+
+    _attr_name = None
 
     def __init__(self, coordinator: AlphaVisionCoordinator, input_id: int) -> None:
-        super().__init__(coordinator, f"input_{input_id}")
-        self._input_id = input_id
+        super().__init__(coordinator, f"input_{input_id}", input_id)
         zone = coordinator.data["inputs"][input_id]
-        self._attr_name = zone["name"]  # as programmed in the panel
         self._attr_device_class = zone_device_class(zone, coordinator.config_entry)
 
     @property
@@ -70,15 +73,15 @@ class AlphaVisionZoneSensor(AlphaVisionEntity, BinarySensorEntity):
         }
 
 
-class AlphaVisionZoneTamperSensor(AlphaVisionEntity, BinarySensorEntity):
+class AlphaVisionZoneTamperSensor(AlphaVisionZoneEntity, BinarySensorEntity):
+    """On when the detector is opened, removed or masked. A repair notice is raised too."""
+
     _attr_device_class = BinarySensorDeviceClass.TAMPER
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_translation_key = "zone_tamper"
 
     def __init__(self, coordinator: AlphaVisionCoordinator, input_id: int) -> None:
-        super().__init__(coordinator, f"input_{input_id}_tamper")
-        self._input_id = input_id
-        self._attr_translation_placeholders = {"zone": coordinator.data["inputs"][input_id]["name"]}
+        super().__init__(coordinator, f"input_{input_id}_tamper", input_id)
 
     @property
     def is_on(self) -> bool | None:
@@ -94,7 +97,12 @@ class AlphaVisionReadySensor(AlphaVisionEntity, BinarySensorEntity):
     def __init__(self, coordinator: AlphaVisionCoordinator, section: int) -> None:
         super().__init__(coordinator, f"section_{section}_ready")
         self._section = section
-        self._attr_translation_placeholders = {"section": str(section)}
+        name = coordinator.section_names.get(section)
+        if name:
+            self._attr_translation_key = "section_ready_named"
+            self._attr_translation_placeholders = {"name": name}
+        else:
+            self._attr_translation_placeholders = {"section": str(section)}
 
     @property
     def is_on(self) -> bool | None:

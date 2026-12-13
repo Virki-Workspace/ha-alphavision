@@ -17,7 +17,9 @@ pero todavía no se ha probado (vea [COMPATIBILITY.md](COMPATIBILITY.md)).
 - **Paneles de alarma:** uno por sección y *Sistema completo* con **Ausente** (todas las secciones) y **Casa / Noche**
   (las secciones que elija). Las secciones se leen de la central.
 - **Zonas:** cada zona es un sensor (puerta, ventana, humo, movimiento, rotura de cristal, agua, CO, pánico), también
-  con el sistema desarmado. Sabotaje y enmascaramiento por separado.
+  con el sistema desarmado. Cada zona es un dispositivo propio, vinculado a la central; si su nombre empieza por un
+  número de habitación ("0.08 PIR COCINA"), va al área con ese número. Sabotaje y enmascaramiento por separado, con un
+  aviso de reparación mientras dure el sabotaje.
 - **Incendio e intrusión por separado:** sensores *Alarma de incendio* y *Alarma de intrusión* (ejemplos en
   [examples/automations.yaml](examples/automations.yaml)).
 - **Lista para armar** por sección, **en vivo** (evento `alphavision_event`), **prueba de paseo** con aviso por zona

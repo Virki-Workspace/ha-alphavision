@@ -21,7 +21,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
@@ -33,23 +33,30 @@ from .const import (
     CONF_HOME_SECTIONS,
     CONF_REQUIRE_CODE_ARM,
     CONF_REQUIRE_CODE_DISARM,
+    CONF_SECTION_NAMES,
     CONF_SHARED_KEY,
     CONF_USER_CODE,
     DEFAULT_HOME_SECTIONS,
+    DEFAULT_NAME,
+    DEFAULT_NAMES,
     DEFAULT_PORT,
     DOMAIN,
 )
 
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
-STEP_USER_DATA_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
-        vol.Optional(CONF_SHARED_KEY): SECRET,
-        vol.Optional(CONF_USER_CODE): SECRET,
-    }
-)
+def _user_schema(name: str) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_NAME, default=name): str,
+            vol.Required(CONF_HOST): str,
+            vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+            vol.Optional(CONF_SHARED_KEY): SECRET,
+            vol.Optional(CONF_USER_CODE): SECRET,
+        }
+    )
+
+
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -64,11 +71,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 if await client.connect():
                     await client.disconnect()
-                    return self.async_create_entry(title="Alarm panel", data=user_input)
+                    title = user_input.pop(CONF_NAME, "").strip() or self._default_name()
+                    return self.async_create_entry(title=title, data=user_input)
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
                 errors["base"] = "cannot_connect"
-        return self.async_show_form(step_id="user", data_schema=STEP_USER_DATA_SCHEMA, errors=errors)
+        return self.async_show_form(step_id="user", data_schema=_user_schema(self._default_name()), errors=errors)
+
+    def _default_name(self) -> str:
+        """Name of the panel device, in the language of Home Assistant."""
+        return DEFAULT_NAMES.get((self.hass.config.language or "").split("-")[0], DEFAULT_NAME)
 
     async def async_step_reauth(self, entry_data):
         """The panel no longer accepts the key: ask for it again."""
@@ -150,6 +162,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Required(CONF_REQUIRE_CODE_ARM, default=opt(CONF_REQUIRE_CODE_ARM, False)): bool,
                     vol.Required(CONF_REQUIRE_CODE_DISARM, default=opt(CONF_REQUIRE_CODE_DISARM, False)): bool,
                     vol.Required(CONF_HOME_SECTIONS, default=opt(CONF_HOME_SECTIONS, DEFAULT_HOME_SECTIONS)): str,
+                    vol.Optional(CONF_SECTION_NAMES, default=opt(CONF_SECTION_NAMES, "")): str,
                     vol.Optional(
                         CONF_FIRE_ZONE_TYPES, default=opt(CONF_FIRE_ZONE_TYPES, DEFAULT_FIRE_ZONE_TYPES)
                     ): str,

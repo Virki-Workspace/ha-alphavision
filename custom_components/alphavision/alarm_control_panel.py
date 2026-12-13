@@ -92,6 +92,8 @@ class AlphaVisionSectionAlarm(AlphaVisionEntity, AlarmControlPanelEntity):
         self._system = system
         if system:
             self._attr_translation_key = "system"
+        elif name := coordinator.section_names.get(sections[0]):
+            self._attr_name = name  # as programmed in the panel or set in the options
         else:
             self._attr_translation_key = "section"
             self._attr_translation_placeholders = {"section": str(sections[0])}

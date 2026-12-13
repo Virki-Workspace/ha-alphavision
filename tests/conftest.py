@@ -21,6 +21,7 @@ class FakeClient:
         self.sections = {1: 3, 2: 2}  # 1 ready, 2 disarmed
         self.zones = bytearray(3 + 2 * 3)
         self.sent = []
+        self.section_names_raw = b"\x00\x01\x00HUIS\x00\x00\x00GARAGE\x00\x00"
 
     async def connect(self):
         self._connected = True
@@ -44,6 +45,10 @@ class FakeClient:
             2: {"name": "0.02 PIR HAL", "sensor_type": 2, "reaction": 2},
             3: {"name": "1.01 ROOK OVERLOOP", "sensor_type": 9, "reaction": 9},
         }}
+
+    async def get_section_arrangement(self):
+        # Header of three bytes, then a name per section (layout assumed).
+        return self.section_names_raw
 
     async def get_status(self, sections=range(1, 9)):
         data = b"".join(bytes([s, self.sections.get(s, 0)]) for s in sections)

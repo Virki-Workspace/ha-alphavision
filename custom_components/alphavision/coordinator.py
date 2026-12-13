@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import timedelta
 from typing import Any
 
@@ -32,6 +33,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .client import AlphaVisionClient
 from .const import (
     AUTH_FAILURE_LIMIT,
+    CONF_SECTION_NAMES,
     DOMAIN,
     EVENT_ENTRY_DELAY_IDS,
     EVENT_EXIT_DELAY_IDS,
@@ -45,11 +47,55 @@ from .const import (
     SECTION_NOT_PROGRAMMED,
     ZONE_ALARM,
     ZONE_DISABLED,
+    ZONE_MASKING,
+    ZONE_TAMPER,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 MAX_SECTIONS = 8  # AlphaVision ML. Sections reported as not programmed are skipped.
+
+
+_PLACEHOLDER = re.compile(
+    r"^(SECTIE|SECTION|SECTOR|BEREICH|SECCI[OÓ]N|AREA|PARTITION|GEBIED)\s*\d+$|VRIJE TEKST|FREE TEXT", re.I
+)
+
+
+def parse_section_names(raw: bytes | None, sections: list[int]) -> dict[int, str]:
+    """Section names from the section arrangement answer (0x0131).
+
+    The layout is not documented. The readable text fields are used, in order,
+    only when there is exactly one per programmed section and the programmed
+    sections are 1..n. Default names such as "SECTIE 2" are left out.
+    """
+    if not raw or not sections or sorted(sections) != list(range(1, len(sections) + 1)):
+        return {}
+    fields, current = [], bytearray()
+    for byte in raw[3:] + b"\x00":
+        if 0x20 <= byte < 0x7F:
+            current.append(byte)
+        else:
+            text = current.decode("ascii").strip()
+            if text:
+                fields.append(text)
+            current = bytearray()
+    if len(fields) != len(sections):
+        return {}
+    if not all(len(f) >= 2 and any(ch.isalpha() for ch in f) for f in fields):
+        return {}
+    return {idx: name for idx, name in enumerate(fields, start=1) if not _PLACEHOLDER.search(name)}
+
+
+def parse_name_option(value: str | None) -> dict[int, str]:
+    """'1=Huis, 2=Garage' into {1: 'Huis', 2: 'Garage'}."""
+    names: dict[int, str] = {}
+    for part in str(value or "").replace(";", ",").split(","):
+        number, sep, name = part.partition("=")
+        if sep and number.strip().isdigit() and name.strip():
+            names[int(number.strip())] = name.strip()
+    return names
+
+
 POLL_INTERVAL = timedelta(seconds=30)  # full poll; also keeps the connection alive
 LISTEN_INTERVAL = 1.0  # seconds between reads of what the panel pushed
 ZONE_REFRESH = 2.0  # ask for zone status this often when the panel pushes nothing
@@ -69,6 +115,10 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.client = client
         self.operation_lock = asyncio.Lock()
         self.input_arrangement: dict[int, dict[str, Any]] = {}
+        # Section names: from the panel, overruled by the options.
+        self.section_names_raw: bytes | None = None
+        self.section_names: dict[int, str] = {}
+        self._tamper_issues: set[int] = set()
         self.intrusion_sections: set[int] = set()
         self.last_event: dict[str, Any] | None = None
         # Who last armed or disarmed, per section (from events).
@@ -99,10 +149,22 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 arr = await self.client.get_input_arrangement()
                 self.input_arrangement = arr.get("inputs", {}) if arr else {}
                 _LOGGER.debug("Zone arrangement: %s zones", len(self.input_arrangement))
+                try:
+                    self.section_names_raw = await self.client.get_section_arrangement()
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.debug("Section names not read: %s", err)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Zone arrangement download failed (non-fatal): %s", err)
         finally:
             await self.client.disconnect()
+
+    def resolve_section_names(self) -> None:
+        """After the first poll, when the programmed sections are known."""
+        sections = sorted((self.data or {}).get("sections", {}))
+        self.section_names = {
+            **parse_section_names(self.section_names_raw, sections),
+            **parse_name_option(self.config_entry.options.get(CONF_SECTION_NAMES)),
+        }
 
     def start_listener(self) -> None:
         if self._listener is None:
@@ -149,6 +211,24 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             translation_key=issue,
             translation_placeholders={"title": self.config_entry.title},
         )
+
+    def _update_tamper_issues(self, zones: dict[int, dict[str, Any]]) -> None:
+        """A repair notice per tampered or masked zone, removed when it is in order again."""
+        entry_id = self.config_entry.entry_id
+        tampered = {idx for idx, z in zones.items() if z["status"] & (ZONE_TAMPER | ZONE_MASKING)}
+        for idx in tampered - self._tamper_issues:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"zone_tamper_{entry_id}_{idx}",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="zone_tamper",
+                translation_placeholders={"title": self.config_entry.title, "zone": zones[idx]["name"]},
+            )
+        for idx in self._tamper_issues - tampered:
+            ir.async_delete_issue(self.hass, DOMAIN, f"zone_tamper_{entry_id}_{idx}")
+        self._tamper_issues = tampered
 
     # --- parsing -----------------------------------------------------------
 
@@ -203,6 +283,7 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["inputs"] = self._parse_zones(self.client.last_zone_status)
             self.client.last_zone_status = None
             changed = True
+            self._update_tamper_issues(data["inputs"])
         if self.client.section_state_events:
             data["sections"].update(self.client.section_state_events)
             self.client.section_state_events.clear()

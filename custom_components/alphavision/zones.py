@@ -13,11 +13,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""What kind of zone is this: fire, door, window or motion."""
+"""What kind of zone is this, and in which room is it."""
 from __future__ import annotations
+
+import re
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 
 from .const import CONF_FIRE_ZONE_TYPES, DEFAULT_FIRE_ZONE_TYPES
 
@@ -51,3 +55,25 @@ def zone_device_class(zone: dict, entry: ConfigEntry) -> BinarySensorDeviceClass
 
 def is_fire_zone(zone: dict, entry: ConfigEntry) -> bool:
     return zone_device_class(zone, entry) == BinarySensorDeviceClass.SMOKE
+
+
+# A zone name that starts with a room number, such as "0.08 PIR KEUKEN".
+_ROOM = re.compile(r"^\s*(\d+(?:\.\d+)+)(?![\w.])")
+
+
+def room_number(name: str | None) -> str | None:
+    match = _ROOM.match(name or "")
+    return match.group(1) if match else None
+
+
+def find_area(hass: HomeAssistant, zone_name: str | None) -> str | None:
+    """The area whose name starts with the zone's room number, if exactly one does."""
+    number = room_number(zone_name)
+    if not number:
+        return None
+    found = [
+        area.id
+        for area in ar.async_get(hass).async_list_areas()
+        if room_number(area.name) == number
+    ]
+    return found[0] if len(found) == 1 else None

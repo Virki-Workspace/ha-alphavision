@@ -7,7 +7,7 @@
 | `client.py` | Connection, framing, encryption, commands, event parsing. No Home Assistant imports. |
 | `coordinator.py` | Full poll every 30 s, live listener (pushed packets every second, zones every 2 s), events to the bus, walk test, repair notices. |
 | `alarm_control_panel.py` | One entity per section and *Whole system*; optional codes; Home/Night sections. |
-| `binary_sensor.py` | Zones, tamper, ready to arm, fire, intrusion. |
+| `binary_sensor.py` | Zones, tamper, ready to arm, fire, intrusion. Zone entities belong to their zone device (`entity.py`); zone devices and areas are made in `__init__.py`. |
 | `zones.py` | Zone kind from configured fire zone types, else from the zone name. |
 | `sensor.py`, `switch.py`, `button.py` | Last event, walk test, device status; walk test and bypass switches; clear alarm memory. |
 | `config_flow.py` | Set-up, options, reconfigure, key re-entry. |

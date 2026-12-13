@@ -5,6 +5,7 @@
         "title": "Connect to the alarm panel",
         "description": "Enable the generic interface on the panel first (TCP, basic encryption). Only one connection is possible at a time: close the installer software while Home Assistant is connected.",
         "data": {
+          "name": "Name",
           "host": "Host",
           "port": "Port",
           "shared_key": "Encryption key",
@@ -39,7 +40,7 @@
     "step": {
       "init": {
         "title": "Alarm panel options",
-        "description": "Leave the code and key empty to keep the stored values. Fire zone types: zone type numbers (see the zone attributes) that count as fire zones; zones with smoke or fire in their name always count.",
+        "description": "Leave the code and key empty to keep the stored values. Fire zone types: zone type numbers (see the zone attributes) that count as fire zones; zones with smoke or fire in their name always count. Section names: only needed when the panel does not give them.",
         "data": {
           "user_code": "Panel user code",
           "shared_key": "Encryption key",
@@ -47,7 +48,8 @@
           "require_code_disarm": "Ask for a code when disarming",
           "home_sections": "Sections armed for Home and Night (comma-separated)",
           "fire_zone_types": "Fire zone types (comma-separated numbers)",
-          "enable_bypass": "Show bypass switches (never for fire zones)"
+          "enable_bypass": "Show bypass switches (never for fire zones)",
+          "section_names": "Section names, if the panel gives none (for example 1=House, 2=Garage)"
         }
       }
     }
@@ -63,10 +65,13 @@
     },
     "binary_sensor": {
       "zone_tamper": {
-        "name": "{zone} tamper"
+        "name": "Tamper"
       },
       "section_ready": {
         "name": "Section {section} ready to arm"
+      },
+      "section_ready_named": {
+        "name": "{name} ready to arm"
       },
       "fire": {
         "name": "Fire alarm"
@@ -91,7 +96,7 @@
         "name": "Walk test"
       },
       "bypass": {
-        "name": "{zone} bypass"
+        "name": "Bypass"
       }
     },
     "button": {
@@ -108,6 +113,10 @@
     "panel_unreachable": {
       "title": "{title}: panel unreachable",
       "description": "Home Assistant cannot reach the alarm panel. Check the network and power of the panel; this notice disappears when the connection works again."
+    },
+    "zone_tamper": {
+      "title": "{title}: tamper at {zone}",
+      "description": "The detector {zone} reports tampering: it has been opened, removed or covered. This notice disappears when the detector is in order again."
     }
   }
 }

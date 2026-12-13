@@ -431,6 +431,18 @@ class AlphaVisionClient:
         _LOGGER.info(f"Input arrangement download complete: {len(inputs)} inputs found.")
         return {"inputs": inputs}
 
+    async def get_section_arrangement(self) -> Optional[bytes]:
+        """RequestSectionArrangement (0x0130), read only. Returns the raw answer.
+
+        The answer layout is not documented; parse_section_names() only uses it
+        when it clearly holds one name per section.
+        """
+        async with self._transaction_lock:
+            if not await self._send_command(0x0130, struct.pack(">H", 1)):
+                return None
+            resp = await self._recv_response(expected_cmd=0x0131, timeout=3)
+        return resp["data"] if resp else None
+
     @staticmethod
     def _bcd_encode(code: str) -> bytes:
         """Encode a user code as packed decimal digits in an 8-byte field."""

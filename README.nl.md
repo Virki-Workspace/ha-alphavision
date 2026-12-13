@@ -17,7 +17,10 @@ moeten werken, maar is nog niet getest (zie [COMPATIBILITY.md](COMPATIBILITY.md)
 - **Alarmpanelen:** één per sectie, plus *Hele systeem* met **Afwezig** (alle secties) en **Thuis / Nacht** (de secties
   die je kiest, bijvoorbeeld alleen de begane grond). De secties worden uit de centrale gelezen.
 - **Zones:** elke zone is een sensor (deur, raam, rook, beweging, glasbreuk, water, CO, paniek), ook als het alarm uit
-  staat: gebruik je magneetcontacten en bewegingsmelders voor licht en automatiseringen. Sabotage en afdekking apart.
+  staat: gebruik je magneetcontacten en bewegingsmelders voor licht en automatiseringen. Elke zone is een eigen
+  apparaat, gekoppeld aan de centrale: een zone waarvan de naam met een kamernummer begint ("0.08 PIR KEUKEN") komt in
+  de ruimte met dat nummer ("0.08 - Keuken"). Sabotage en afdekking zijn aparte diagnosesensoren, met een melding bij
+  *Reparaties* zolang een melder gesaboteerd is.
 - **Brand en inbraak apart:** sensoren *Brandalarm* en *Inbraakalarm*, zodat elk eigen licht en spraak krijgt
   (voorbeelden in [examples/automations.yaml](examples/automations.yaml)).
 - **Gereed om in te schakelen** per sectie: zie of er nog een deur of raam open staat.

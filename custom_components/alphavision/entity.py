@@ -13,12 +13,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Base entity: every entity belongs to the one panel device."""
+"""Base entities: panel-wide entities belong to the panel, zone entities to their zone."""
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import DOMAIN
 from .coordinator import AlphaVisionCoordinator
+
+
+def zone_identifier(coordinator: AlphaVisionCoordinator, input_id: int) -> tuple[str, str]:
+    return (DOMAIN, f"{coordinator.config_entry.entry_id}_zone_{input_id}")
 
 
 class AlphaVisionEntity(CoordinatorEntity[AlphaVisionCoordinator]):
@@ -31,3 +37,12 @@ class AlphaVisionEntity(CoordinatorEntity[AlphaVisionCoordinator]):
 
     def zone(self, input_id: int) -> dict | None:
         return ((self.coordinator.data or {}).get("inputs") or {}).get(input_id)
+
+
+class AlphaVisionZoneEntity(AlphaVisionEntity):
+    """An entity of one zone. The zone is its own device, linked to the panel."""
+
+    def __init__(self, coordinator: AlphaVisionCoordinator, key: str, input_id: int) -> None:
+        super().__init__(coordinator, key)
+        self._input_id = input_id
+        self._attr_device_info = DeviceInfo(identifiers={zone_identifier(coordinator, input_id)})

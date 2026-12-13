@@ -5,6 +5,7 @@
         "title": "Conectar con la central de alarma",
         "description": "Active primero la interfaz genérica en la central (TCP, cifrado básico). Solo es posible una conexión a la vez: cierre el software de instalación mientras Home Assistant esté conectado.",
         "data": {
+          "name": "Nombre",
           "host": "Host",
           "port": "Puerto",
           "shared_key": "Clave de cifrado",
@@ -39,7 +40,7 @@
     "step": {
       "init": {
         "title": "Opciones de la central",
-        "description": "Deje el código y la clave vacíos para conservar los valores guardados. Tipos de zona de incendio: números de tipo de zona (vea los atributos de la zona) que cuentan como incendio; las zonas con humo o incendio en el nombre siempre cuentan.",
+        "description": "Deje el código y la clave vacíos para conservar los valores guardados. Tipos de zona de incendio: números de tipo de zona (vea los atributos de la zona) que cuentan como incendio; las zonas con humo o incendio en el nombre siempre cuentan. Nombres de las áreas: solo si la central no los da.",
         "data": {
           "user_code": "Código de usuario de la central",
           "shared_key": "Clave de cifrado",
@@ -47,7 +48,8 @@
           "require_code_disarm": "Pedir código al desarmar",
           "home_sections": "Secciones para Casa y Noche (separadas por comas)",
           "fire_zone_types": "Tipos de zona de incendio (números separados por comas)",
-          "enable_bypass": "Mostrar interruptores de anulación (nunca para zonas de incendio)"
+          "enable_bypass": "Mostrar interruptores de anulación (nunca para zonas de incendio)",
+          "section_names": "Nombres de las áreas, si la central no los da (por ejemplo 1=Casa, 2=Garaje)"
         }
       }
     }
@@ -63,10 +65,13 @@
     },
     "binary_sensor": {
       "zone_tamper": {
-        "name": "{zone} sabotaje"
+        "name": "Sabotaje"
       },
       "section_ready": {
         "name": "Sección {section} lista para armar"
+      },
+      "section_ready_named": {
+        "name": "{name} lista para armar"
       },
       "fire": {
         "name": "Alarma de incendio"
@@ -91,7 +96,7 @@
         "name": "Prueba de paseo"
       },
       "bypass": {
-        "name": "Anular {zone}"
+        "name": "Anular"
       }
     },
     "button": {
@@ -108,6 +113,10 @@
     "panel_unreachable": {
       "title": "{title}: central no accesible",
       "description": "Home Assistant no puede acceder a la central. Compruebe la red y la alimentación de la central; este aviso desaparece cuando la conexión vuelve a funcionar."
+    },
+    "zone_tamper": {
+      "title": "{title}: sabotaje en {zone}",
+      "description": "El detector {zone} indica sabotaje: se ha abierto, retirado o tapado. Este aviso desaparece cuando el detector vuelve a estar en orden."
     }
   }
 }

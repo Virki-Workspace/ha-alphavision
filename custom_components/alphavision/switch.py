@@ -26,7 +26,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_ENABLE_BYPASS, CONF_USER_CODE, DOMAIN
 from .coordinator import AlphaVisionCoordinator
-from .entity import AlphaVisionEntity
+from .entity import AlphaVisionEntity, AlphaVisionZoneEntity
 from .zones import is_fire_zone
 
 RESULTS = {1: "OK", 2: "authentication failed", 3: "not allowed"}
@@ -65,14 +65,12 @@ class AlphaVisionWalkTestSwitch(AlphaVisionEntity, SwitchEntity):
         self.coordinator.set_walk_test(False)
 
 
-class AlphaVisionBypassSwitch(AlphaVisionEntity, SwitchEntity):
+class AlphaVisionBypassSwitch(AlphaVisionZoneEntity, SwitchEntity):
     _attr_translation_key = "bypass"
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: AlphaVisionCoordinator, input_id: int) -> None:
-        super().__init__(coordinator, f"input_{input_id}_bypass")
-        self._input_id = input_id
-        self._attr_translation_placeholders = {"zone": coordinator.data["inputs"][input_id]["name"]}
+        super().__init__(coordinator, f"input_{input_id}_bypass", input_id)
 
     @property
     def is_on(self) -> bool | None:

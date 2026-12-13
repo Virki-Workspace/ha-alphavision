@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.0
+
+**New**
+- Each zone is its own device, linked to the panel. A new zone goes into the area whose name starts with the
+  zone's room number ("0.08 PIR KEUKEN" into "0.08 - Keuken"); an area you choose later is kept
+- Tamper and masking: a repair notice per detector while it lasts; the tamper sensor sits with its detector
+- Section names read from the panel (read only; used only when the answer clearly holds names), or set in the options
+- The panel gets a name in the Home Assistant language when added (for example *Alarmcentrale*)
+- Raw device status sensor off by default; section names answer in the diagnostics
+
+**Upgrading from 3.0.0:** entities keep their ids. To get ids that follow the new devices and areas, open each
+entity's settings and use *Restore entity ID*, or remove and add the integration again.
+
 ## 3.0.0
 
 New integration domain `alphavision`, based on andy911850's `unii` 2.0.6. Remove the old integration first.
