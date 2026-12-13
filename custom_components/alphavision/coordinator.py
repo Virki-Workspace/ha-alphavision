@@ -61,29 +61,26 @@ _PLACEHOLDER = re.compile(
 )
 
 
+SECTION_RECORD = 18  # 2 bytes (flags, meaning to confirm) + 16 bytes name, seen on firmware 5.08
+
+
 def parse_section_names(raw: bytes | None, sections: list[int]) -> dict[int, str]:
     """Section names from the section arrangement answer (0x0131).
 
-    The layout is not documented. The readable text fields are used, in order,
-    only when there is exactly one per programmed section and the programmed
-    sections are 1..n. Default names such as "SECTIE 2" are left out.
+    Seen on an AlphaVision ML (firmware 5.08): one record of 18 bytes per section,
+    section 1 first: 2 bytes, then the name in 16 bytes padded with spaces. Default
+    names such as "SECTIE 2" are left out, so those sections keep a translated name.
     """
-    if not raw or not sections or sorted(sections) != list(range(1, len(sections) + 1)):
+    if not raw or len(raw) % SECTION_RECORD:
         return {}
-    fields, current = [], bytearray()
-    for byte in raw[3:] + b"\x00":
-        if 0x20 <= byte < 0x7F:
-            current.append(byte)
-        else:
-            text = current.decode("ascii").strip()
-            if text:
-                fields.append(text)
-            current = bytearray()
-    if len(fields) != len(sections):
-        return {}
-    if not all(len(f) >= 2 and any(ch.isalpha() for ch in f) for f in fields):
-        return {}
-    return {idx: name for idx, name in enumerate(fields, start=1) if not _PLACEHOLDER.search(name)}
+    names: dict[int, str] = {}
+    for idx in range(len(raw) // SECTION_RECORD):
+        field = raw[idx * SECTION_RECORD + 2 : (idx + 1) * SECTION_RECORD]
+        name = field.decode("latin-1").replace("\x00", " ").strip()
+        if idx + 1 not in sections or not name or not name.isprintable() or _PLACEHOLDER.search(name):
+            continue
+        names[idx + 1] = name
+    return names
 
 
 def parse_name_option(value: str | None) -> dict[int, str]:

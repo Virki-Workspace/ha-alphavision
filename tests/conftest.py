@@ -7,6 +7,11 @@ def auto_enable_custom_integrations(enable_custom_integrations):
     yield
 
 
+def section_records(*names):
+    """The section arrangement answer as the panel sends it (seen on firmware 5.08)."""
+    return b"".join(b"\x00\x01" + n.encode().ljust(16) for n in names)
+
+
 class FakeClient:
     """Behaves like AlphaVisionClient with two sections and three zones."""
 
@@ -21,7 +26,7 @@ class FakeClient:
         self.sections = {1: 3, 2: 2}  # 1 ready, 2 disarmed
         self.zones = bytearray(3 + 2 * 3)
         self.sent = []
-        self.section_names_raw = b"\x00\x01\x00HUIS\x00\x00\x00GARAGE\x00\x00"
+        self.section_names_raw = section_records("HUIS", "GARAGE")
 
     async def connect(self):
         self._connected = True
@@ -47,7 +52,7 @@ class FakeClient:
         }}
 
     async def get_section_arrangement(self):
-        # Header of three bytes, then a name per section (layout assumed).
+        # One record of 18 bytes per section: 2 bytes, then 16 bytes name.
         return self.section_names_raw
 
     async def get_status(self, sections=range(1, 9)):

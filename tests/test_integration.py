@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.alphavision.const import DOMAIN
 
-from .conftest import FakeClient
+from .conftest import FakeClient, section_records
 
 DATA = {"host": "192.0.2.10", "port": 6502, "shared_key": "testkey", "user_code": "1234"}
 
@@ -237,7 +237,7 @@ async def test_default_section_names_are_skipped(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
     entry.add_to_hass(hass)
     fake = FakeClient("x")
-    fake.section_names_raw = b"\x00\x01\x00HUIS\x00\x00SECTIE 2\x00"
+    fake.section_names_raw = section_records("HUIS", "SECTIE 2")
     with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -245,13 +245,16 @@ async def test_default_section_names_are_skipped(hass: HomeAssistant) -> None:
     assert hass.states.get("alarm_control_panel.alarm_panel_section_2") is not None
 
 
-async def test_section_names_need_one_per_section(hass: HomeAssistant) -> None:
-    """Three names for two sections: the layout is not what we expect, so none are used."""
-    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
-    entry.add_to_hass(hass)
-    fake = FakeClient("x")
-    fake.section_names_raw = b"\x00\x01\x00HUIS\x00GARAGE\x00SCHUUR\x00"
-    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
-    assert hass.states.get("alarm_control_panel.alarm_panel_section_1") is not None
+async def test_section_names_of_real_panel(hass: HomeAssistant) -> None:
+    """The answer of the AlphaVision ML at Tuinlaan: default names only, so translated names stay."""
+    raw = bytes.fromhex(
+        "000153454354494520312020202020202020000153454354494520322020202020202020"
+        "000053454354494520332020202020202020000053454354494520342020202020202020"
+        "000053454354494520352020202020202020000053454354494520362020202020202020"
+        "000053454354494520372020202020202020000053454354494520382020202020202020"
+    )
+    from custom_components.alphavision.coordinator import parse_section_names
+
+    assert parse_section_names(raw, list(range(1, 9))) == {}
+    assert parse_section_names(section_records("HUIS", "SECTIE 2", "SCHUUR"), [1, 2, 3]) == {1: "HUIS", 3: "SCHUUR"}
+    assert parse_section_names(raw[:-1], [1]) == {}  # not whole records: not used

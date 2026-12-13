@@ -6,7 +6,7 @@
 - Each zone is its own device, linked to the panel. A new zone goes into the area whose name starts with the
   zone's room number ("0.08 PIR KEUKEN" into "0.08 - Keuken"); an area you choose later is kept
 - Tamper and masking: a repair notice per detector while it lasts; the tamper sensor sits with its detector
-- Section names read from the panel (read only; used only when the answer clearly holds names), or set in the options
+- Section names read from the panel (default names such as "SECTIE 2" are skipped), or set in the options
 - The panel gets a name in the Home Assistant language when added (for example *Alarmcentrale*)
 - Raw device status sensor off by default; section names answer in the diagnostics
 

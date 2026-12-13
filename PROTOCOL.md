@@ -55,7 +55,7 @@ value 0) over header and encrypted body. All numbers are big-endian.
 | 0x0102 | 0x0103 | Event, pushed by the panel. The client acknowledges each with 0x0103 and the event id. |
 | 0x0108 | 0x0107 | Device status (modules). Layout *to confirm*; shown raw. |
 | 0x0109 | | Clear alarm memory. Data and answer *to confirm*. |
-| 0x0130 | 0x0131 | Section names. Request data assumed `00 01` as for zones; answer layout *to confirm*. Names are used only when the answer holds readable text, one per section; the raw answer is in the diagnostics. |
+| 0x0130 | 0x0131 | Section names. Request data `00 01`. Answer (seen on firmware 5.08): one record of 18 bytes per section, section 1 first: 2 bytes (01 for sections 1–2 and 00 for 3–8 on our panel; meaning *to confirm*, perhaps "in use"), then the name in 16 bytes padded with spaces. Default names ("SECTIE n") are not used. |
 
 Other commands exist (ready-to-arm, group names, flush event buffer, general response) but are not used.
 
