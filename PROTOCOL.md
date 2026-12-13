@@ -84,7 +84,7 @@ programming.
 | | AlphaVision ML | AlphaVision XL | UNii |
 |---|---|---|---|
 | Generic interface | Yes, basic (TCP) and full (UDP) | Same interface | Same family of interface |
-| Tested with this integration | First test pending (firmware 5.08) | Not yet | Not by us; see the upstream projects |
+| Tested with this integration | Runs, firmware 5.08 (arming not yet tested) | Not yet | Not by us; see the upstream projects |
 | Zones / sections | Up to 100 / 8 | More; read from the panel | Model dependent |
 | Section status request | List of section numbers | Same (expected) | Earlier projects sent a bit mask, which on the ML only returned section 1 |
 | Zone status request | One data byte (without: *to confirm*) | Expected the same | One data byte |

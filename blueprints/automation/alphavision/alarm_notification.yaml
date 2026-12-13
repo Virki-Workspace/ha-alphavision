@@ -1,0 +1,227 @@
+blueprint:
+  name: AlphaVision – alarm on your phone
+  author: Virki-Workspace
+  description: >-
+    Sends a critical push notification with sound to one or more phones with the
+    Home Assistant app when the alarm goes off or a smoke detector reports fire.
+    It overrides silent mode and Do Not Disturb, and repeats until the alarm is
+    over. Two buttons: **disarm** (you type your user code; on iPhone the phone
+    must be unlocked) and **quiet for a while** (stops these notifications for
+    some minutes; it does not silence the siren: the panel's generic interface
+    has no command for that, disarming does).
+    Critical alerts must be allowed once in the app's notification settings.
+  domain: automation
+  homeassistant:
+    min_version: "2025.1.0"
+  source_url: https://github.com/Virki-Workspace/ha-alphavision/blob/main/blueprints/automation/alphavision/alarm_notification.yaml
+  input:
+    sources:
+      name: What raises the alarm
+      icon: mdi:alarm-light
+      input:
+        alarm_panels:
+          name: Alarm panels and sections
+          description: A notification goes out when one of these goes to "triggered".
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: alarm_control_panel
+                  integration: alphavision
+        fire_sensors:
+          name: Smoke detectors
+          description: A notification goes out when one of these reports smoke.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                  device_class: smoke
+        disarm_panel:
+          name: Panel to disarm
+          description: Disarmed by the disarm button, usually "Whole system".
+          selector:
+            entity:
+              filter:
+                - domain: alarm_control_panel
+                  integration: alphavision
+    phones:
+      name: Phones
+      icon: mdi:cellphone-message
+      input:
+        notify_services:
+          name: Notify actions of the phones
+          description: One per line, for example notify.mobile_app_my_phone (Developer tools › Actions lists them).
+          selector:
+            text:
+              multiple: true
+        repeat_minutes:
+          name: Repeat every
+          default: 2
+          selector:
+            number: {min: 1, max: 30, unit_of_measurement: min}
+        quiet_minutes:
+          name: Quiet for
+          default: 15
+          selector:
+            number: {min: 5, max: 120, unit_of_measurement: min}
+    texts:
+      name: Texts
+      icon: mdi:translate
+      collapsed: true
+      input:
+        title_intrusion:
+          name: Title, intrusion
+          default: "INTRUSION ALARM"
+          selector: {text: {}}
+        title_fire:
+          name: Title, fire
+          default: "FIRE ALARM"
+          selector: {text: {}}
+        button_disarm:
+          name: Disarm button
+          default: "🔓 Disarm alarm (code)"
+          selector: {text: {}}
+        button_quiet:
+          name: Quiet button
+          description: Keep the minutes in this text equal to "Quiet for".
+          default: "🔕 Quiet for 15 min (siren keeps going)"
+          selector: {text: {}}
+        code_placeholder:
+          name: Code field
+          default: "User code"
+          selector: {text: {}}
+        text_over:
+          name: Alarm over
+          default: "The alarm is over."
+          selector: {text: {}}
+
+mode: single
+max_exceeded: silent
+
+trigger_variables:
+  panels: !input alarm_panels
+  smoke: !input fire_sensors
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {{ panels | select('is_state', 'triggered') | list | count > 0
+         or smoke | select('is_state', 'on') | list | count > 0 }}
+
+variables:
+  phones: !input notify_services
+  disarm_panel: !input disarm_panel
+  repeat_minutes: !input repeat_minutes
+  quiet_minutes: !input quiet_minutes
+  title_intrusion: !input title_intrusion
+  title_fire: !input title_fire
+  button_disarm: !input button_disarm
+  button_quiet: !input button_quiet
+  code_placeholder: !input code_placeholder
+  text_over: !input text_over
+  tag: "alphavision_alarm_{{ this.entity_id | replace('automation.', '') }}"
+  act_disarm: "ALPHAVISION_DISARM_{{ this.entity_id | replace('automation.', '') }}"
+  act_quiet: "ALPHAVISION_QUIET_{{ this.entity_id | replace('automation.', '') }}"
+
+actions:
+  - repeat:
+      while:
+        - condition: template
+          value_template: >-
+            {{ (panels | select('is_state', 'triggered') | list | count > 0
+                or smoke | select('is_state', 'on') | list | count > 0)
+               and repeat.index <= 100 }}
+      sequence:
+        - variables:
+            fires: "{{ smoke | select('is_state', 'on') | map('state_attr', 'friendly_name') | list }}"
+            alarms: "{{ panels | select('is_state', 'triggered') | map('state_attr', 'friendly_name') | list }}"
+        - repeat:
+            for_each: "{{ phones }}"
+            sequence:
+              - action: "{{ repeat.item }}"
+                continue_on_error: true
+                data:
+                  title: "{{ title_fire if fires else title_intrusion }}"
+                  message: "{{ (fires + alarms) | join(', ') }}"
+                  data:
+                    tag: "{{ tag }}"
+                    # iPhone: critical alert, through silent mode and Do Not Disturb
+                    push:
+                      interruption-level: critical
+                      sound: {name: default, critical: 1, volume: 1.0}
+                    # Android: alarm sound, through Do Not Disturb, cannot be swiped away
+                    channel: alarm_stream
+                    importance: high
+                    priority: high
+                    ttl: 0
+                    persistent: true
+                    sticky: "true"
+                    actions:
+                      - action: "{{ act_disarm }}"
+                        title: "{{ button_disarm }}"
+                        behavior: textInput
+                        textInputButtonTitle: "{{ button_disarm }}"
+                        textInputPlaceholder: "{{ code_placeholder }}"
+                        authenticationRequired: true
+                        destructive: true
+                      - action: "{{ act_quiet }}"
+                        title: "{{ button_quiet }}"
+        - wait_for_trigger:
+            - trigger: event
+              event_type: mobile_app_notification_action
+            - trigger: template
+              value_template: >-
+                {{ panels | select('is_state', 'triggered') | list | count == 0
+                   and smoke | select('is_state', 'on') | list | count == 0 }}
+          timeout:
+            minutes: "{{ repeat_minutes }}"
+          continue_on_timeout: true
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ wait.trigger is not none and wait.trigger.platform == 'event' and wait.trigger.event.data.action == act_disarm }}"
+              sequence:
+                - action: alarm_control_panel.alarm_disarm
+                  continue_on_error: true
+                  target:
+                    entity_id: "{{ disarm_panel }}"
+                  data:
+                    code: "{{ wait.trigger.event.data.reply_text | default('') }}"
+                # give the panel time to answer; a wrong code means the alarm goes on
+                - wait_template: >-
+                    {{ panels | select('is_state', 'triggered') | list | count == 0
+                       and smoke | select('is_state', 'on') | list | count == 0 }}
+                  timeout: {seconds: 10}
+                  continue_on_timeout: true
+            - conditions:
+                - condition: template
+                  value_template: "{{ wait.trigger is not none and wait.trigger.platform == 'event' and wait.trigger.event.data.action == act_quiet }}"
+              sequence:
+                - repeat:
+                    for_each: "{{ phones }}"
+                    sequence:
+                      - action: "{{ repeat.item }}"
+                        continue_on_error: true
+                        data:
+                          message: clear_notification
+                          data: {tag: "{{ tag }}"}
+                - wait_template: >-
+                    {{ panels | select('is_state', 'triggered') | list | count == 0
+                       and smoke | select('is_state', 'on') | list | count == 0 }}
+                  timeout:
+                    minutes: "{{ quiet_minutes }}"
+                  continue_on_timeout: true
+  - repeat:
+      for_each: "{{ phones }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            message: clear_notification
+            data: {tag: "{{ tag }}"}
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            message: "{{ text_over }}"

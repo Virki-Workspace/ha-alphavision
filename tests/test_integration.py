@@ -160,13 +160,16 @@ async def test_zones_are_devices_in_their_room(hass: HomeAssistant) -> None:
     panel = device(hass, entry, entry.entry_id)
     hall = device(hass, entry, f"{entry.entry_id}_zone_2")
     door = device(hass, entry, f"{entry.entry_id}_zone_1")
-    assert hall.name == "0.02 PIR HAL" and hall.via_device_id == panel.id
+    # in its own room the room number is left out, Home Assistant shows the area
+    assert hall.name == "PIR HAL" and hall.via_device_id == panel.id
     assert hall.area_id == hal.id
     assert door.area_id is None  # no room 0.01
+    assert door.name.startswith("0.01 ")  # so it keeps its full name
     # tamper and the zone itself belong to the zone device
     entities = er.async_get(hass)
     assert entities.async_get(zone_id(hass, entry, "binary_sensor", "input_2_tamper")).device_id == hall.id
-    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_2")).name == "0.02 PIR HAL"
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_2")).name == "PIR HAL"
+    assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_2_tamper")).name == "PIR HAL Tamper"
 
 
 async def test_area_chosen_by_user_is_kept(hass: HomeAssistant) -> None:
@@ -180,6 +183,7 @@ async def test_area_chosen_by_user_is_kept(hass: HomeAssistant) -> None:
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
     assert devices.async_get(hall.id).area_id == other.id != hal.id
+    assert devices.async_get(hall.id).name == "0.02 PIR HAL"  # not in its room: full name
 
 
 async def test_tamper_raises_repair_notice(hass: HomeAssistant) -> None:

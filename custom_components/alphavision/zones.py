@@ -66,6 +66,20 @@ def room_number(name: str | None) -> str | None:
     return match.group(1) if match else None
 
 
+def short_name(hass: HomeAssistant, zone_name: str, area_id: str | None) -> str:
+    """The zone name without its room number when the device is in that room.
+
+    Home Assistant puts the area in front of entity ids and names, so
+    "0.08 PIR KEUKEN" in area "0.08 Kitchen" becomes "PIR KEUKEN". Anywhere else
+    the full name stays.
+    """
+    number = room_number(zone_name)
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+    if not number or area is None or room_number(area.name) != number:
+        return zone_name
+    return _ROOM.sub("", zone_name, count=1).strip(" -") or zone_name
+
+
 def find_area(hass: HomeAssistant, zone_name: str | None) -> str | None:
     """The area whose name starts with the zone's room number, if exactly one does."""
     number = room_number(zone_name)

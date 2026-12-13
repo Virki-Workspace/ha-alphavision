@@ -27,7 +27,7 @@ from .client import AlphaVisionClient
 from .const import CONF_SHARED_KEY, DOMAIN, MANUFACTURER, MODEL_ZONE
 from .coordinator import AlphaVisionCoordinator
 from .entity import zone_identifier
-from .zones import find_area
+from .zones import find_area, short_name
 
 PLATFORMS: list[Platform] = [
     Platform.ALARM_CONTROL_PANEL,
@@ -59,7 +59,8 @@ def _register_devices(hass: HomeAssistant, entry: ConfigEntry, coordinator: Alph
 
     A new zone device goes into the area whose name starts with the zone's room
     number ("0.08 PIR KEUKEN" into "0.08 Keuken"). Existing devices keep the area
-    the user gave them.
+    the user gave them. In its own room a zone is named without the room number,
+    because Home Assistant already shows the area.
     """
     registry = dr.async_get(hass)
     panel = registry.async_get_or_create(config_entry_id=entry.entry_id, **coordinator.device_info)
@@ -73,16 +74,18 @@ def _register_devices(hass: HomeAssistant, entry: ConfigEntry, coordinator: Alph
         else:
             existing = registry.async_get_device(identifiers={identifier})
             link = {"via_device": next(iter(coordinator.device_info["identifiers"]))}
+        area_id = existing.area_id if existing else find_area(hass, zone["name"])
         device = registry.async_get_or_create(
             config_entry_id=entry.entry_id,
             identifiers={identifier},
             manufacturer=MANUFACTURER,
             model=MODEL_ZONE,
-            name=zone["name"],
+            name=short_name(hass, zone["name"], area_id),
             **link,
         )
-        if existing is None and (area_id := find_area(hass, zone["name"])):
+        if existing is None and area_id:
             registry.async_update_device(device.id, area_id=area_id)
+
 
 async def _update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)

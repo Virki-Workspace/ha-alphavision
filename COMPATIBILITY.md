@@ -2,7 +2,7 @@
 
 | Panel | Firmware | Status | Notes |
 |---|---|---|---|
-| AlphaVision ML | 5.08 | First test pending | Generic interface enabled: TCP, basic encryption, port 6502. Tested against a simulated panel. |
+| AlphaVision ML | 5.08 | Runs (3.1.0): status, zones, names, fire, walk test | Generic interface enabled: TCP, basic encryption, port 6502. Arming and disarming tested against a simulated panel only. |
 | AlphaVision ML | 5.02–5.06 | Expected to work | Not tested |
 | AlphaVision XL | – | Untested | Same generic interface; zone and section counts are read from the panel |
 | UNii | – | Not targeted | Use the upstream projects in CREDITS.md |

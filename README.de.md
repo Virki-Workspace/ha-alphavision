@@ -19,12 +19,14 @@ nutzt dieselbe Schnittstelle und sollte ebenfalls funktionieren, ist aber noch n
   **Zuhause / Nacht** (die gewählten Bereiche). Die Bereiche werden aus der Zentrale gelesen.
 - **Zonen:** jede Zone ist ein Sensor (Tür, Fenster, Rauch, Bewegung, Glasbruch, Wasser, CO, Panik), auch im
   unscharfen Zustand. Jede Zone ist ein eigenes Gerät, verbunden mit der Zentrale; beginnt ihr Name mit einer
-  Raumnummer ("0.08 PIR KÜCHE"), kommt sie in den Bereich mit dieser Nummer. Sabotage und Abdeckung separat, mit einem
+  Raumnummer ("0.08 PIR KÜCHE"), kommt sie in den Bereich mit dieser Nummer und heißt dort ohne Nummer ("PIR KÜCHE"). Sabotage und Abdeckung separat, mit einem
   Reparaturhinweis bei Sabotage.
 - **Feuer und Einbruch getrennt:** Sensoren *Feueralarm* und *Einbruchalarm* (Beispiele in
   [examples/automations.yaml](examples/automations.yaml)).
 - **Bereit zum Scharfschalten** pro Bereich, **live** (Ereignis `alphavision_event`), **Gehtest** mit Meldung pro
   Zone (`alphavision_walk_test`, sendet nichts an die Zentrale), **wer** zuletzt geschaltet hat.
+- **Alarm aufs Handy:** ein Blueprint für eine kritische Push-Mitteilung mit Ton und zwei Tasten (Unscharf mit Code,
+  15 Min. Ruhe); siehe [Alarm on your phone](README.md#alarm-on-your-phone) (Englisch).
 - **Optional:** Code beim Scharf- und/oder Unscharfschalten abfragen (getrennt; standardmäßig aus), Zonen sperren
   (standardmäßig aus, nie für Brandzonen), Alarmspeicher löschen (experimentell).
 - **Hinweise**, wenn die Zentrale belegt oder nicht erreichbar ist; **virtuelles Bedienteil** in

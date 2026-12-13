@@ -19,7 +19,7 @@ moeten werken, maar is nog niet getest (zie [COMPATIBILITY.md](COMPATIBILITY.md)
 - **Zones:** elke zone is een sensor (deur, raam, rook, beweging, glasbreuk, water, CO, paniek), ook als het alarm uit
   staat: gebruik je magneetcontacten en bewegingsmelders voor licht en automatiseringen. Elke zone is een eigen
   apparaat, gekoppeld aan de centrale: een zone waarvan de naam met een kamernummer begint ("0.08 PIR KEUKEN") komt in
-  de ruimte met dat nummer ("0.08 - Keuken"). Sabotage en afdekking zijn aparte diagnosesensoren, met een melding bij
+  de ruimte met dat nummer ("0.08 - Keuken") en heet daar zonder nummer ("PIR KEUKEN"). Sabotage en afdekking zijn aparte diagnosesensoren, met een melding bij
   *Reparaties* zolang een melder gesaboteerd is.
 - **Brand en inbraak apart:** sensoren *Brandalarm* en *Inbraakalarm*, zodat elk eigen licht en spraak krijgt
   (voorbeelden in [examples/automations.yaml](examples/automations.yaml)).
@@ -29,6 +29,9 @@ moeten werken, maar is nog niet getest (zie [COMPATIBILITY.md](COMPATIBILITY.md)
 - **Looptest:** zet hem aan, loop langs alle melders en zie welke zones wel en niet iets zagen; per zone een seintje
   (`alphavision_walk_test`), bijvoorbeeld om de zonenaam te laten uitspreken. Stuurt niets naar de centrale, dus
   geen sirene.
+- **Alarm op je telefoon:** een blueprint voor een kritiek pushbericht met geluid, ook bij stil of Niet storen, met
+  twee knoppen: **Alarm uitschakelen (code)** en **15 min stil (sirene gaat door)**. Zie
+  [Alarm on your phone](README.md#alarm-on-your-phone) (Engels).
 - **Wie het deed:** de alarmpanelen tonen wie het laatst in- of uitschakelde.
 - **Optioneel:** code vragen bij inschakelen en/of uitschakelen (apart; standaard uit), overbruggen (standaard uit,
   nooit voor brandzones), alarmgeheugen wissen (experimenteel).

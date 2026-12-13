@@ -8,7 +8,8 @@ Arm, disarm and watch an **Alphatronics AlphaVision ML** alarm panel from Home A
 generic interface on your local network. The **AlphaVision XL** uses the same interface and should work too, but has
 not been tested yet (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
-**Status:** version 3.0.0 is tested against a simulated panel; the first test on a real AlphaVision ML is pending.
+**Status:** version 3.1.0 runs on a real AlphaVision ML (firmware 5.08): sections, zones, fire detectors and the walk
+test are seen live. Arming and disarming from Home Assistant have been tested against a simulated panel only.
 
 > Independent community project, **not affiliated with or endorsed by Alphatronics**. Use at your own risk; not
 > certified for professional or insured security use. Brand names belong to their owners. Read
@@ -24,7 +25,9 @@ itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.
 - **Zones:** every zone is a sensor (door, window, smoke or motion), also while the system is disarmed: use your
   door contacts and motion detectors for lights and automations. Each zone is its own device, linked to the panel:
   a zone whose name starts with a room number ("0.08 PIR KITCHEN") goes into the area with that number ("0.08 -
-  Kitchen"). Tamper and masking are separate diagnostic sensors, with a repair notice while a detector is tampered.
+  Kitchen"). In its own room the zone is named without the number ("PIR KITCHEN"), because Home Assistant already
+  shows the area. Tamper and masking are separate diagnostic sensors, with a repair notice while a detector is
+  tampered.
 - **Fire and intrusion apart:** *Fire alarm* and *Intrusion alarm* sensors, so you can give each its own lights and
   voice messages (examples in [examples/automations.yaml](examples/automations.yaml)).
 - **Ready to arm** per section: see whether a door or window is still open before you arm.
@@ -37,6 +40,8 @@ itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.
   default, never for fire zones), clear alarm memory (experimental).
 - **Notices:** a repair notice when the panel is busy (another connection open) or unreachable; Home Assistant asks for
   the key again if the panel no longer accepts it.
+- **Alarm on your phone:** a blueprint for a critical push notification with sound and two clear buttons (see
+  below).
 - **Virtual keypad:** a ready-made dashboard in [examples/dashboard-keypad.yaml](examples/dashboard-keypad.yaml), for
   example for a wall tablet in a room without a keypad.
 - **Languages:** English, Dutch, Spanish and German; Home Assistant follows the user's language. Zone names appear as
@@ -85,6 +90,24 @@ does not take over the old entities.
 | Section names | Only if the panel gives none, for example `1=House, 2=Garage`. |
 | Fire zone types | Zone type numbers that are fire zones (see a zone's `sensor_type` attribute). Zones with smoke or fire in their name always count. |
 | Show bypass switches | Off by default. Never shown for fire zones. |
+
+## Alarm on your phone
+
+[![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/create-link/?redirect=blueprint_import&blueprint_url=https://raw.githubusercontent.com/Virki-Workspace/ha-alphavision/main/blueprints/automation/alphavision/alarm_notification.yaml)
+
+The blueprint [alarm_notification.yaml](blueprints/automation/alphavision/alarm_notification.yaml) sends a critical
+push notification to the phones you choose (Home Assistant app on iPhone or Android) as soon as a section goes into
+alarm or a smoke detector reports fire. It sounds through silent mode and Do Not Disturb, says *fire* or *intrusion*
+and where, and comes back every few minutes until the alarm is over. Then it says so.
+
+| Button | What it does |
+|---|---|
+| 🔓 **Disarm alarm (code)** | You type your user code; the panel you chose (usually *Whole system*) is disarmed. On iPhone the phone must be unlocked. A wrong code: the alarm goes on and so do the notifications. |
+| 🔕 **Quiet for 15 min (siren keeps going)** | Stops these notifications for 15 minutes; if the alarm is still on after that, they start again. It does **not** silence the siren: the generic interface has no command for that, only disarming does. |
+
+The phone shows the buttons when you press and hold (iPhone) or expand (Android) the notification; their size is up
+to the phone, so the texts say exactly what they do. All texts can be changed, for example into Dutch. On iPhone,
+allow *Critical Alerts* once for the Home Assistant app (*Settings › Notifications › Home Assistant*).
 
 ## Good to know
 
