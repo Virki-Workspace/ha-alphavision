@@ -1,0 +1,97 @@
+#
+# Copyright 2026 Virki
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+"""Last panel event (live only) and walk test progress."""
+from __future__ import annotations
+
+from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import EntityCategory
+
+from .const import DOMAIN
+from .coordinator import AlphaVisionCoordinator
+from .entity import AlphaVisionEntity
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities(
+        [AlphaVisionLastEventSensor(coordinator), AlphaVisionWalkTestSensor(coordinator), AlphaVisionDeviceStatusSensor(coordinator)]
+    )
+
+
+class AlphaVisionLastEventSensor(AlphaVisionEntity, SensorEntity):
+    _attr_translation_key = "last_event"
+
+    def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
+        super().__init__(coordinator, "last_event")
+
+    @property
+    def native_value(self) -> str | None:
+        event = self.coordinator.last_event
+        if not event:
+            return None
+        return (event.get("description") or f"Event {event['id']}")[:255]
+
+    @property
+    def extra_state_attributes(self):
+        event = dict(self.coordinator.last_event or {})
+        event.pop("user_number", None)
+        return event
+
+
+class AlphaVisionWalkTestSensor(AlphaVisionEntity, SensorEntity):
+    """Number of zones seen during the walk test."""
+
+    _attr_translation_key = "walk_test"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
+        super().__init__(coordinator, "walk_test_result")
+
+    @property
+    def native_value(self) -> int:
+        return len(self.coordinator.walk_test_seen)
+
+    @property
+    def extra_state_attributes(self):
+        zones = (self.coordinator.data or {}).get("inputs", {})
+        seen = self.coordinator.walk_test_seen
+        return {
+            "active": self.coordinator.walk_test_active,
+            "last_zone": self.coordinator.walk_test_last,
+            "total": len(zones),
+            "tested": {zones[i]["name"]: t for i, t in seen.items() if i in zones},
+            "not_tested": [z["name"] for i, z in zones.items() if i not in seen],
+        }
+
+
+class AlphaVisionDeviceStatusSensor(AlphaVisionEntity, SensorEntity):
+    """Raw device status (modules: mains, battery, tamper). Layout still to be mapped."""
+
+    _attr_translation_key = "device_status"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
+        super().__init__(coordinator, "device_status")
+
+    @property
+    def native_value(self) -> int | None:
+        raw = (self.coordinator.data or {}).get("device_status")
+        return None if raw is None else len(raw)
+
+    @property
+    def extra_state_attributes(self):
+        raw = (self.coordinator.data or {}).get("device_status")
+        return {"raw": raw.hex() if raw else None}

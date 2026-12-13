@@ -1,0 +1,53 @@
+{
+  "entity": {
+    "alarm_control_panel": {
+      "section": {
+        "default": "mdi:shield-home"
+      },
+      "system": {
+        "default": "mdi:shield-lock"
+      }
+    },
+    "binary_sensor": {
+      "section_ready": {
+        "default": "mdi:shield-check",
+        "state": {
+          "off": "mdi:shield-alert-outline"
+        }
+      },
+      "fire": {
+        "default": "mdi:fire-alert"
+      },
+      "intrusion": {
+        "default": "mdi:alarm-light"
+      }
+    },
+    "sensor": {
+      "last_event": {
+        "default": "mdi:history"
+      },
+      "walk_test": {
+        "default": "mdi:walk"
+      },
+      "device_status": {
+        "default": "mdi:chip"
+      }
+    },
+    "switch": {
+      "walk_test": {
+        "default": "mdi:walk"
+      },
+      "bypass": {
+        "default": "mdi:shield-off-outline",
+        "state": {
+          "on": "mdi:shield-off"
+        }
+      }
+    },
+    "button": {
+      "clear_alarm_memory": {
+        "default": "mdi:bell-cancel"
+      }
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the alarm panel",
+        "description": "Enable the generic interface on the panel first (TCP, basic encryption). Only one connection is possible at a time: close the installer software while Home Assistant is connected.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "shared_key": "Encryption key",
+          "user_code": "Panel user code (optional, for one-click arm/disarm)"
+        }
+      },
+      "reconfigure": {
+        "title": "Change address",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Enter the encryption key again",
+        "description": "The panel no longer accepts the encryption key. Enter the key set in the panel's generic interface.",
+        "data": {
+          "shared_key": "Encryption key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the panel. Check the address and key, and close the installer software."
+    },
+    "abort": {
+      "already_configured": "This panel is already configured.",
+      "reconfigure_successful": "The address has been changed.",
+      "reauth_successful": "The key has been updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alarm panel options",
+        "description": "Leave the code and key empty to keep the stored values. Fire zone types: zone type numbers (see the zone attributes) that count as fire zones; zones with smoke or fire in their name always count.",
+        "data": {
+          "user_code": "Panel user code",
+          "shared_key": "Encryption key",
+          "require_code_arm": "Ask for a code when arming",
+          "require_code_disarm": "Ask for a code when disarming",
+          "home_sections": "Sections armed for Home and Night (comma-separated)",
+          "fire_zone_types": "Fire zone types (comma-separated numbers)",
+          "enable_bypass": "Show bypass switches (never for fire zones)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "section": {
+        "name": "Section {section}"
+      },
+      "system": {
+        "name": "Whole system"
+      }
+    },
+    "binary_sensor": {
+      "zone_tamper": {
+        "name": "{zone} tamper"
+      },
+      "section_ready": {
+        "name": "Section {section} ready to arm"
+      },
+      "fire": {
+        "name": "Fire alarm"
+      },
+      "intrusion": {
+        "name": "Intrusion alarm"
+      }
+    },
+    "sensor": {
+      "last_event": {
+        "name": "Last event"
+      },
+      "walk_test": {
+        "name": "Walk test zones seen"
+      },
+      "device_status": {
+        "name": "Device status (raw)"
+      }
+    },
+    "switch": {
+      "walk_test": {
+        "name": "Walk test"
+      },
+      "bypass": {
+        "name": "{zone} bypass"
+      }
+    },
+    "button": {
+      "clear_alarm_memory": {
+        "name": "Clear alarm memory"
+      }
+    }
+  },
+  "issues": {
+    "panel_busy": {
+      "title": "{title}: panel connection busy",
+      "description": "Home Assistant cannot connect to the alarm panel because another connection is open, usually the installer software. Close it; this notice disappears when the connection works again."
+    },
+    "panel_unreachable": {
+      "title": "{title}: panel unreachable",
+      "description": "Home Assistant cannot reach the alarm panel. Check the network and power of the panel; this notice disappears when the connection works again."
+    }
+  }
+}
