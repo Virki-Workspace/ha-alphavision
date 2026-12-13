@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar con la central de alarma",
+        "description": "Active primero la interfaz genérica en la central (TCP, cifrado básico). Solo es posible una conexión a la vez: cierre el software de instalación mientras Home Assistant esté conectado.",
+        "data": {
+          "host": "Host",
+          "port": "Puerto",
+          "shared_key": "Clave de cifrado",
+          "user_code": "Código de usuario de la central (opcional, para armar/desarmar con un clic)"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambiar dirección",
+        "data": {
+          "host": "Host",
+          "port": "Puerto"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Introduzca de nuevo la clave de cifrado",
+        "description": "La central ya no acepta la clave de cifrado. Introduzca la clave configurada en la interfaz genérica de la central.",
+        "data": {
+          "shared_key": "Clave de cifrado"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se puede conectar con la central. Compruebe la dirección y la clave, y cierre el software de instalación."
+    },
+    "abort": {
+      "already_configured": "Esta central ya está configurada.",
+      "reconfigure_successful": "La dirección se ha cambiado.",
+      "reauth_successful": "La clave se ha actualizado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de la central",
+        "description": "Deje el código y la clave vacíos para conservar los valores guardados. Tipos de zona de incendio: números de tipo de zona (vea los atributos de la zona) que cuentan como incendio; las zonas con humo o incendio en el nombre siempre cuentan.",
+        "data": {
+          "user_code": "Código de usuario de la central",
+          "shared_key": "Clave de cifrado",
+          "require_code_arm": "Pedir código al armar",
+          "require_code_disarm": "Pedir código al desarmar",
+          "home_sections": "Secciones para Casa y Noche (separadas por comas)",
+          "fire_zone_types": "Tipos de zona de incendio (números separados por comas)",
+          "enable_bypass": "Mostrar interruptores de anulación (nunca para zonas de incendio)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "section": {
+        "name": "Sección {section}"
+      },
+      "system": {
+        "name": "Sistema completo"
+      }
+    },
+    "binary_sensor": {
+      "zone_tamper": {
+        "name": "{zone} sabotaje"
+      },
+      "section_ready": {
+        "name": "Sección {section} lista para armar"
+      },
+      "fire": {
+        "name": "Alarma de incendio"
+      },
+      "intrusion": {
+        "name": "Alarma de intrusión"
+      }
+    },
+    "sensor": {
+      "last_event": {
+        "name": "Último evento"
+      },
+      "walk_test": {
+        "name": "Zonas vistas en la prueba"
+      },
+      "device_status": {
+        "name": "Estado de dispositivos (sin procesar)"
+      }
+    },
+    "switch": {
+      "walk_test": {
+        "name": "Prueba de paseo"
+      },
+      "bypass": {
+        "name": "Anular {zone}"
+      }
+    },
+    "button": {
+      "clear_alarm_memory": {
+        "name": "Borrar memoria de alarma"
+      }
+    }
+  },
+  "issues": {
+    "panel_busy": {
+      "title": "{title}: conexión con la central ocupada",
+      "description": "Home Assistant no puede conectarse con la central porque hay otra conexión abierta, normalmente el software de instalación. Ciérrelo; este aviso desaparece cuando la conexión vuelve a funcionar."
+    },
+    "panel_unreachable": {
+      "title": "{title}: central no accesible",
+      "description": "Home Assistant no puede acceder a la central. Compruebe la red y la alimentación de la central; este aviso desaparece cuando la conexión vuelve a funcionar."
+    }
+  }
+}

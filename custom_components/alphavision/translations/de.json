@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit der Alarmzentrale verbinden",
+        "description": "Aktivieren Sie zuerst die generische Schnittstelle in der Zentrale (TCP, Basisverschlüsselung). Es ist nur eine Verbindung gleichzeitig möglich: Schließen Sie die Installationssoftware, solange Home Assistant verbunden ist.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "shared_key": "Verschlüsselungsschlüssel",
+          "user_code": "Benutzercode der Zentrale (optional, für Scharf-/Unscharfschalten mit einem Klick)"
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Verschlüsselungsschlüssel erneut eingeben",
+        "description": "Die Zentrale akzeptiert den Verschlüsselungsschlüssel nicht mehr. Geben Sie den in der generischen Schnittstelle der Zentrale eingestellten Schlüssel ein.",
+        "data": {
+          "shared_key": "Verschlüsselungsschlüssel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Verbindung zur Zentrale. Prüfen Sie Adresse und Schlüssel und schließen Sie die Installationssoftware."
+    },
+    "abort": {
+      "already_configured": "Diese Zentrale ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Adresse wurde geändert.",
+      "reauth_successful": "Der Schlüssel wurde aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen der Alarmzentrale",
+        "description": "Code und Schlüssel leer lassen, um die gespeicherten Werte zu behalten. Brandmeldertypen: Zonentypnummern (siehe Zonenattribute), die als Brandzone gelten; Zonen mit Rauch oder Brand im Namen gelten immer.",
+        "data": {
+          "user_code": "Benutzercode der Zentrale",
+          "shared_key": "Verschlüsselungsschlüssel",
+          "require_code_arm": "Code beim Scharfschalten abfragen",
+          "require_code_disarm": "Code beim Unscharfschalten abfragen",
+          "home_sections": "Bereiche für Zuhause und Nacht (durch Kommas getrennt)",
+          "fire_zone_types": "Brandzonentypen (Zahlen durch Kommas getrennt)",
+          "enable_bypass": "Sperrschalter anzeigen (nie für Brandzonen)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "section": {
+        "name": "Bereich {section}"
+      },
+      "system": {
+        "name": "Gesamtsystem"
+      }
+    },
+    "binary_sensor": {
+      "zone_tamper": {
+        "name": "{zone} Sabotage"
+      },
+      "section_ready": {
+        "name": "Bereich {section} bereit zum Scharfschalten"
+      },
+      "fire": {
+        "name": "Feueralarm"
+      },
+      "intrusion": {
+        "name": "Einbruchalarm"
+      }
+    },
+    "sensor": {
+      "last_event": {
+        "name": "Letztes Ereignis"
+      },
+      "walk_test": {
+        "name": "Gehtest erkannte Zonen"
+      },
+      "device_status": {
+        "name": "Gerätestatus (roh)"
+      }
+    },
+    "switch": {
+      "walk_test": {
+        "name": "Gehtest"
+      },
+      "bypass": {
+        "name": "{zone} sperren"
+      }
+    },
+    "button": {
+      "clear_alarm_memory": {
+        "name": "Alarmspeicher löschen"
+      }
+    }
+  },
+  "issues": {
+    "panel_busy": {
+      "title": "{title}: Verbindung zur Zentrale belegt",
+      "description": "Home Assistant kann keine Verbindung zur Alarmzentrale herstellen, weil bereits eine andere Verbindung offen ist, meist die Installationssoftware. Schließen Sie diese; dieser Hinweis verschwindet, sobald die Verbindung wieder funktioniert."
+    },
+    "panel_unreachable": {
+      "title": "{title}: Zentrale nicht erreichbar",
+      "description": "Home Assistant kann die Alarmzentrale nicht erreichen. Prüfen Sie Netzwerk und Stromversorgung der Zentrale; dieser Hinweis verschwindet, sobald die Verbindung wieder funktioniert."
+    }
+  }
+}

@@ -1,0 +1,56 @@
+# Example automations: tell fire and intrusion apart with lights and voice.
+# Adjust the entity ids of your lights and speakers.
+- alias: "Alarm: fire - all lights on, white"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.alarm_panel_fire_alarm
+      to: "on"
+  actions:
+    - action: light.turn_on
+      target: {area_id: all}
+      data: {brightness_pct: 100, color_name: white}
+    - action: tts.speak
+      target: {entity_id: tts.home_assistant_cloud}
+      data:
+        media_player_entity_id: media_player.all_speakers
+        message: "Fire alarm. Leave the building."
+
+- alias: "Alarm: intrusion - lights flash red"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.alarm_panel_intrusion_alarm
+      to: "on"
+  actions:
+    - repeat:
+        count: 10
+        sequence:
+          - action: light.turn_on
+            target: {area_id: all}
+            data: {color_name: red, brightness_pct: 100}
+          - delay: 1
+          - action: light.turn_off
+            target: {area_id: all}
+          - delay: 1
+
+- alias: "Alarm: log every panel event"
+  triggers:
+    - trigger: event
+      event_type: alphavision_event
+  actions:
+    - action: logbook.log
+      data:
+        name: Alarm panel
+        message: "{{ trigger.event.data.description }} ({{ trigger.event.data.zone_name }})"
+
+- alias: "Alarm: walk test - say each zone that detects"
+  triggers:
+    - trigger: event
+      event_type: alphavision_walk_test
+  actions:
+    - action: tts.speak
+      target: {entity_id: tts.home_assistant_cloud}
+      data:
+        media_player_entity_id: media_player.all_speakers
+        message: >-
+          {{ trigger.event.data.zone_name }} seen,
+          {{ trigger.event.data.tested }} of {{ trigger.event.data.total }}

@@ -1,0 +1,113 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Verbinden met de alarmcentrale",
+        "description": "Zet eerst de generieke interface aan op de centrale (TCP, basisversleuteling). Er kan maar één verbinding tegelijk zijn: sluit de installatiesoftware zolang Home Assistant verbonden is.",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "shared_key": "Versleutelingssleutel",
+          "user_code": "Gebruikerscode van de centrale (optioneel, voor in-/uitschakelen met één klik)"
+        }
+      },
+      "reconfigure": {
+        "title": "Adres wijzigen",
+        "data": {
+          "host": "Host",
+          "port": "Poort"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Versleutelingssleutel opnieuw invoeren",
+        "description": "De centrale accepteert de versleutelingssleutel niet meer. Voer de sleutel in die in de generieke interface van de centrale staat.",
+        "data": {
+          "shared_key": "Versleutelingssleutel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Geen verbinding met de centrale. Controleer adres en sleutel en sluit de installatiesoftware."
+    },
+    "abort": {
+      "already_configured": "Deze centrale is al ingesteld.",
+      "reconfigure_successful": "Het adres is gewijzigd.",
+      "reauth_successful": "De sleutel is bijgewerkt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties alarmcentrale",
+        "description": "Laat code en sleutel leeg om de opgeslagen waarden te houden. Brandzonetypes: zonetypenummers (zie de kenmerken van een zone) die als brandzone tellen; zones met rook of brand in de naam tellen altijd.",
+        "data": {
+          "user_code": "Gebruikerscode van de centrale",
+          "shared_key": "Versleutelingssleutel",
+          "require_code_arm": "Code vragen bij inschakelen",
+          "require_code_disarm": "Code vragen bij uitschakelen",
+          "home_sections": "Secties voor Thuis en Nacht (met komma's)",
+          "fire_zone_types": "Brandzonetypes (nummers met komma's)",
+          "enable_bypass": "Overbruggingsschakelaars tonen (nooit voor brandzones)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "alarm_control_panel": {
+      "section": {
+        "name": "Sectie {section}"
+      },
+      "system": {
+        "name": "Hele systeem"
+      }
+    },
+    "binary_sensor": {
+      "zone_tamper": {
+        "name": "{zone} sabotage"
+      },
+      "section_ready": {
+        "name": "Sectie {section} gereed om in te schakelen"
+      },
+      "fire": {
+        "name": "Brandalarm"
+      },
+      "intrusion": {
+        "name": "Inbraakalarm"
+      }
+    },
+    "sensor": {
+      "last_event": {
+        "name": "Laatste gebeurtenis"
+      },
+      "walk_test": {
+        "name": "Looptest geziene zones"
+      },
+      "device_status": {
+        "name": "Apparaatstatus (ruw)"
+      }
+    },
+    "switch": {
+      "walk_test": {
+        "name": "Looptest"
+      },
+      "bypass": {
+        "name": "{zone} overbruggen"
+      }
+    },
+    "button": {
+      "clear_alarm_memory": {
+        "name": "Alarmgeheugen wissen"
+      }
+    }
+  },
+  "issues": {
+    "panel_busy": {
+      "title": "{title}: verbinding met centrale bezet",
+      "description": "Home Assistant kan geen verbinding maken met de alarmcentrale omdat er al een andere verbinding open is, meestal de installatiesoftware. Sluit die; deze melding verdwijnt zodra de verbinding weer werkt."
+    },
+    "panel_unreachable": {
+      "title": "{title}: centrale niet bereikbaar",
+      "description": "Home Assistant kan de alarmcentrale niet bereiken. Controleer het netwerk en de voeding van de centrale; deze melding verdwijnt zodra de verbinding weer werkt."
+    }
+  }
+}

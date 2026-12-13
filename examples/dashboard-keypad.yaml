@@ -1,0 +1,69 @@
+# Virtual keypad dashboard for the AlphaVision integration.
+# Settings > Dashboards > Add dashboard > New dashboard from scratch,
+# then open it, ⋮ > Edit dashboard > ⋮ > Raw configuration editor, and paste this.
+# Replace "alarm_panel" in the entity ids with the name of your panel entry.
+# Tip for a wall tablet: turn on "Ask for a code when disarming" in the options.
+title: Alarm
+views:
+  - title: Keypad
+    icon: mdi:shield-home
+    cards:
+      - type: markdown
+        # Like the keypad display: the latest text from the panel.
+        content: >-
+          ## {{ states('sensor.alarm_panel_last_event') }}
+
+          {{ state_attr('sensor.alarm_panel_last_event', 'zone_name') or '' }}
+          {{ state_attr('sensor.alarm_panel_last_event', 'timestamp') or '' }}
+      - type: alarm-panel
+        entity: alarm_control_panel.alarm_panel_whole_system
+        states: [arm_away, arm_home]
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: binary_sensor.alarm_panel_fire_alarm
+          - type: tile
+            entity: binary_sensor.alarm_panel_intrusion_alarm
+          - type: tile
+            entity: binary_sensor.alarm_panel_section_1_ready_to_arm
+          - type: tile
+            entity: binary_sensor.alarm_panel_section_2_ready_to_arm
+      - type: entities
+        title: Sections
+        entities:
+          - alarm_control_panel.alarm_panel_section_1
+          - alarm_control_panel.alarm_panel_section_2
+      - type: entities
+        title: Last event
+        entities:
+          - sensor.alarm_panel_last_event
+          - button.alarm_panel_clear_alarm_memory
+  - title: Zones
+    icon: mdi:door-sliding
+    cards:
+      - type: entity-filter
+        entities:
+          - entity: "*"
+        conditions:
+          - condition: state
+            state: "on"
+        card:
+          type: entities
+          title: Open or detecting
+        show_empty: true
+      - type: entities
+        title: Walk test
+        entities:
+          - switch.alarm_panel_walk_test
+          - sensor.alarm_panel_walk_test_zones_seen
+      - type: markdown
+        title: Walk test result
+        content: >-
+          **Last seen:** {{ state_attr('sensor.alarm_panel_walk_test_zones_seen', 'last_zone') or '-' }}
+
+          **Not tested yet:**
+          {% for z in state_attr('sensor.alarm_panel_walk_test_zones_seen', 'not_tested') or [] %}
+          - {{ z }}
+          {% endfor %}
