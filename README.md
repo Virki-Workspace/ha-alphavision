@@ -1,96 +1,96 @@
-# Alphatronics ML / UNii (Custom Component)
+# Alphatronics AlphaVision for Home Assistant
 
-This is a specialized Home Assistant integration designed for **Alphatronics ML** alarm systems. 
-It communicates via the local network (Port 6502) using a reverse-engineered binary protocol, specifically optimized for the **ML Series** panels.
+<img src="custom_components/alphavision/brand/icon.png" alt="Alphatronics" width="96" align="right">
 
-**Current Version: v2.0.3**
+*English · [Nederlands](README.nl.md) · [Español](README.es.md) · [Deutsch](README.de.md)*
 
-## Key Features
+Arm, disarm and watch an **Alphatronics AlphaVision ML** alarm panel from Home Assistant, over the panel's own
+generic interface on your local network. The **AlphaVision XL** uses the same interface and should work too, but has
+not been tested yet (see [COMPATIBILITY.md](COMPATIBILITY.md)).
 
-*   **⚡ Optimistic UI**: Instant feedback for Arm/Disarm operations, providing a snappy user experience.
-*   **🔒 Full Arm/Disarm Support**:
-    *   Arm and disarm individual sections or all sections via the Master panel.
-    *   Protocol-correct payload format matching the official [py-unii](https://github.com/unii-security/py-unii) library.
-*   **🛡️ Bypass Control**:
-    *   Bypass and unbypass individual inputs (zones) directly from Home Assistant.
-    *   Uses the standard 16-digit/8-byte BCD protocol for full compatibility.
-*   **📊 Accurate Monitoring**:
-    *   **Smart State Detection**: Correctly identifies Open/Closed states using bit-level status analysis (Alarm, Tamper, Masking, Trouble).
-    *   **Auto-Filtering**: Automatically hides disabled inputs (status `0x0F`) and empty "VRIJE TEKST" zones to keep your dashboard clean.
-*   **🔌 Stability First**:
-    *   **Persistent Connection**: Maintains a single TCP connection with automatic reconnection on failure.
-    *   **Conflict Prevention**: Shared operation locks prevent command collisions during polling.
+**Status:** version 3.0.0 is tested against a simulated panel; the first test on a real AlphaVision ML is pending.
 
-## Panel Configuration
+> Independent community project, **not affiliated with or endorsed by Alphatronics**. Use at your own risk; not
+> certified for professional or insured security use. Brand names belong to their owners. Read
+> [DISCLAIMER.md](DISCLAIMER.md) before use.
 
-To allow this integration to communicate with your alarm panel, you must configure the **General Interface** settings using the **AlphaTool** software.
+This is a fork of [andy911850/homeassistant-alphatronic-ml](https://github.com/andy911850/homeassistant-alphatronic-ml),
+itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.md) for what changed.
 
-1.  Open **AlphaTool** and connect to your panel.
-2.  Navigate to **General Interface** settings.
-3.  Configure the following settings:
-    *   **Interface**: `Basic encryption`
-    *   **Transport Protocol**: `TCP`
-    *   **Port**: `6502`
-    *   **Encryption key**: Enter an 8-character key (e.g., `12345678`). You will need this key during the Home Assistant setup.
-    *   **Refresh rate**: `1s` (Required for fastest input response).
+## What it does
 
-## Installation
+- **Alarm panels:** one per section, plus *Whole system* with **Away** (all sections) and **Home / Night** (the
+  sections you choose, for example the ground floor only). Sections are read from the panel.
+- **Zones:** every zone is a sensor (door, window, smoke or motion), also while the system is disarmed: use your
+  door contacts and motion detectors for lights and automations. Tamper and masking are separate.
+- **Fire and intrusion apart:** *Fire alarm* and *Intrusion alarm* sensors, so you can give each its own lights and
+  voice messages (examples in [examples/automations.yaml](examples/automations.yaml)).
+- **Ready to arm** per section: see whether a door or window is still open before you arm.
+- **Live:** changes and panel events arrive within a second or two. Every event is also fired on the Home
+  Assistant bus as `alphavision_event` and shown in *Last event*.
+- **Walk test:** switch it on, walk past every detector, and see which zones did and did not detect. Sends nothing to
+  the panel, so no siren.
+- **Who did it:** the alarm panels show who last armed or disarmed (from the panel's events).
+- **Optional:** ask for a code when arming and/or disarming (separately; off by default), bypass switches (off by
+  default, never for fire zones), clear alarm memory (experimental).
+- **Notices:** a repair notice when the panel is busy (another connection open) or unreachable; Home Assistant asks for
+  the key again if the panel no longer accepts it.
+- **Virtual keypad:** a ready-made dashboard in [examples/dashboard-keypad.yaml](examples/dashboard-keypad.yaml), for
+  example for a wall tablet in a room without a keypad.
+- **Languages:** English, Dutch, Spanish and German; Home Assistant follows the user's language. Zone names appear as
+  programmed in the panel.
 
-1.  **HACS (Recommended)**:
-    *   Go to **HACS > Integrations**.
-    *   Click the three dots in the top right and select **Custom repositories**.
-    *   Add `https://github.com/andy911850/homeassistant-alphatronic-ml` as a **Repository** with category **Integration**.
-    *   Click **Install** on the **Alphatronics UNii (Custom)** integration.
-2.  **Manual**:
-    *   Copy the `custom_components/unii` folder to your Home Assistant's `config/custom_components/` directory.
-3.  **Restart**: Restart Home Assistant.
-4.  **Setup**:
-    *   Go to **Settings > Devices & Services**.
-    *   Click **Add Integration** and search for **UNii**.
-    *   Enter your **Panel IP**, **Port** (6502), and **Shared Key**.
+What it does **not** do: read the panel's history (only live events from the moment of connection), mirror the
+keypad display, sound the siren, or change the panel's programming.
 
-## Write Access (Arm/Disarm/Bypass)
+## Before you start: on the panel
 
-To enable arming, disarming, and bypass operations, you must configure a **User Code**:
+The installer (or you, with installer access) enables the generic interface in the panel programming:
 
-1.  Go to **Settings > Devices & Services > UNii > Configure**.
-2.  Enter your alarm **User Code** (e.g., `989898`).
-3.  The User Code must have **Level 7 (Engineer/Manager)** permissions for all operations.
-4.  A **6-digit code** is recommended due to firmware requirements.
+1. **Generic interface:** on, **TCP**, encryption **Basic**, port **6502** (default), a key of up to 16 characters.
+2. A **user code** that may arm and disarm the sections you want to control from Home Assistant. Use a separate
+   user for Home Assistant, so the panel's log shows what came from Home Assistant.
+3. A fixed IP address for the panel (DHCP reservation or static).
 
-## Troubleshooting
+The panel accepts **one connection at a time**. While Home Assistant is connected, the installer software cannot
+connect: disable the integration (*⋮ › Disable*) before servicing, and enable it again afterwards.
 
-### Connection Failed
-If you see a "Connection failed" error:
-1.  **Close AlphaTool**: The panel only supports **one** connection.
-2.  **Hard Reboot Panel**: Disconnect AC and Battery for 15 seconds if the interface is frozen.
+## Install with HACS
 
-### Arm/Disarm Not Working
-1.  Ensure you have entered a valid **User Code** in the integration configuration.
-2.  Check that the User Code has sufficient permissions on the panel.
-3.  If only one section arms when using Master, verify all sections are configured as active in AlphaTool.
+[![Open your Home Assistant and show this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Virki-Workspace&repository=ha-alphavision&category=integration)
 
-### Bypass Switch Issues
-1.  Ensure you have entered a **User Code** in the integration configuration.
-2.  The User Code must have **Level 7** permissions to perform bypass operations.
+1. In Home Assistant open **HACS**, then **⋮ › Custom repositories**.
+2. Paste `https://github.com/Virki-Workspace/ha-alphavision`, type **Integration**, **Add**.
+3. Search for **Alphatronics AlphaVision**, open it and choose **Download**. Restart Home Assistant.
+4. *Settings › Devices & services › Add integration*, search **Alphatronics AlphaVision**, enter the panel's address,
+   port, key and (optionally) the user code.
 
-## Changelog
+**Updates** appear under *Settings › Updates*. Restart Home Assistant after an update.
 
-### v2.0.3
-*   **Fixed**: Arm/disarm payload corrected to use 1-byte Section ID (matching official py-unii protocol). Previous 2-byte format caused the panel to silently ignore commands.
-*   **Fixed**: Restored input filtering for disabled inputs (status `0x0F`).
+Coming from the `unii` integration? Remove it first; this integration uses its own domain (`alphavision`) and
+does not take over the old entities.
 
-### v2.0.2
-*   **Fixed**: Restored missing arm/disarm methods after v2.0 refactor.
+## Options
 
-### v2.0.0
-*   **New**: Full codebase refactor with clean polling architecture.
-*   **New**: Persistent TCP connection with automatic reconnection.
-*   **New**: Master alarm panel entity for arming/disarming all sections at once.
-*   **New**: Type-0 sensor discovery (Woonkamer, Keuken, etc.).
-*   **Improved**: Optimistic UI for bypass operations.
+*Settings › Devices & services › Alphatronics AlphaVision › Configure*
 
-## Acknowledgments & License
+| Option | What it does |
+|---|---|
+| Panel user code | Stored code for one-click arm/disarm. Leave empty to keep the stored value. |
+| Encryption key | Change the key. Leave empty to keep it. |
+| Ask for a code when arming / disarming | Separately. A typed code is checked by the panel itself. Recommended for disarming on a wall tablet. |
+| Sections for Home and Night | Comma-separated, for example `1`. |
+| Fire zone types | Zone type numbers that are fire zones (see a zone's `sensor_type` attribute). Zones with smoke or fire in their name always count. |
+| Show bypass switches | Off by default. Never shown for fire zones. |
 
-This project is an evolution of the original library and integration developed by [unii-security](https://github.com/unii-security).
-Licensed under the **Apache License 2.0**.
+## Good to know
+
+- Without a stored user code, Home Assistant always asks for a code.
+- Testing: arm and disarm within the exit delay, and warn your monitoring centre first. The walk test is safe.
+- A panic button is not possible over this interface. With a relay (for example a smart relay) on a free input
+  programmed as a 24-hour panic zone, Home Assistant can still raise a real alarm.
+- Diagnostics (*⋮ › Download diagnostics*) leave out codes, key and address.
+
+More: how the interface works in [PROTOCOL.md](PROTOCOL.md), development in [DEVELOPERS.md](DEVELOPERS.md),
+changes in [CHANGELOG.md](CHANGELOG.md). Product information and firmware updates: on the
+[Alphatronics website](https://www.alphatronics.nl/), through your installer.
