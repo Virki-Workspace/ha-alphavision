@@ -51,7 +51,7 @@ value 0) over header and encrypted body. All numbers are big-endian.
 | 0x0112 | 0x0113 | Arm sections. Data: 00, user code (8 bytes), then per section: section number, 01. Answer: pairs (section, result). |
 | 0x0114 | 0x0115 | Disarm sections, same layout. |
 | 0x0118 / 0x011A | 0x0119 / 0x011B | Bypass / unbypass a zone. Data: 00, user code, zone number (2 bytes). |
-| 0x0140 | 0x0141 | Zone arrangement: names and types, in blocks of records of 22 bytes. |
+| 0x0140 | 0x0141 | Zone arrangement: names and types, in blocks of 44 records of 22 bytes from byte 3: byte 1 type, byte 2 reaction, bytes 3–18 the name. The byte after each record (the first byte of the next) is the zone's section, seen on firmware 5.08: 2 for the two zones in section 2, 1 for all others. Whether a zone in several sections gives a bit mask is *to confirm*; the integration reads values 1–8 as the section number. |
 | 0x0102 | 0x0103 | Event, pushed by the panel. The client acknowledges each with 0x0103 and the event id. |
 | 0x0108 | 0x0107 | Device status (modules). Layout *to confirm*; shown raw. |
 | 0x0109 | | Clear alarm memory. Data and answer *to confirm*. |

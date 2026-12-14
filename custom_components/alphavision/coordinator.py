@@ -396,6 +396,7 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "name": info["name"],
                 "sensor_type": info.get("sensor_type", 0),
                 "reaction": info.get("reaction", 0),
+                "section": info.get("section"),
             }
         return zones
 

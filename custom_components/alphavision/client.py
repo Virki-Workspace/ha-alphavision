@@ -28,6 +28,40 @@ from .const import EVENT_SECTION_ARMED, EVENT_SECTION_DISARMED
 
 _LOGGER = logging.getLogger(__name__)
 
+ZONE_RECORD = 22
+ZONES_PER_BLOCK = 44
+
+
+def parse_zone_block(block: int, data: bytes) -> tuple[dict[int, dict], int]:
+    """Zones from one zone arrangement answer (0x0141).
+
+    Records of 22 bytes from byte 3: type, reaction and the name in 16 bytes from the
+    second byte of a record. The section of a zone is the byte after its record (seen on
+    an AlphaVision ML, firmware 5.08: 2 for the zones in section 2, 1 for the others).
+    Returns the zones with a name, and the number of records read.
+    """
+    inputs: dict[int, dict] = {}
+    offset = 3
+    count = 0
+    while offset + ZONE_RECORD <= len(data):
+        input_num = (block - 1) * ZONES_PER_BLOCK + count + 1
+        name = data[offset + 3 : offset + 19].decode("utf-8", errors="replace").strip()
+        if name and not all(c == "\x00" for c in name) and "VRIJE TEKST" not in name:
+            after = offset + ZONE_RECORD
+            section = data[after] if after < len(data) else None
+            inputs[input_num] = {
+                "name": name,
+                "sensor_type": data[offset + 1],
+                "reaction": data[offset + 2],
+                "section": section if section is not None and 1 <= section <= 8 else None,
+                # bytes not understood yet, for diagnostics
+                "record_rest": (data[offset : offset + 1] + data[offset + 19 : offset + 22]).hex(),
+            }
+        offset += ZONE_RECORD
+        count += 1
+    return inputs, count
+
+
 class AlphaVisionClient:
     def __init__(self, ip: str, port: int = 6502, shared_key: Optional[str] = None):
         self.ip = ip
@@ -402,31 +436,8 @@ class AlphaVisionClient:
                      # Let's keep scanning unless error.
                      if not resp: break
 
-                data = resp['data']
-                offset = 3
-                items_in_block = 0
-
-                while offset + 22 <= len(data):
-                    input_num = ((block - 1) * 44) + items_in_block + 1
-
-                    sensor_type = data[offset+1]
-                    reaction = data[offset+2]
-                    name_raw = data[offset+3:offset+19]
-                    name = name_raw.decode("utf-8", errors="replace").strip()
-
-                    # Valid Input Check
-                    if name and not all(c == '\x00' for c in name) and "VRIJE TEKST" not in name:
-                         inputs[input_num] = {
-                            "name": name,
-                            "sensor_type": sensor_type,
-                            "reaction": reaction,
-                            # bytes not understood yet (one may hold the section), for diagnostics
-                            "record_rest": (data[offset:offset+1] + data[offset+19:offset+22]).hex(),
-                        }
-
-                    offset += 22
-                    items_in_block += 1
-
+                found, items_in_block = parse_zone_block(block, resp['data'])
+                inputs.update(found)
                 if items_in_block > 0:
                     _LOGGER.debug(f"Block {block}: {items_in_block} records parsed.")
 

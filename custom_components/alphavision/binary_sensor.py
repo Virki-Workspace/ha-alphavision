@@ -22,7 +22,15 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN, SECTION_NOT_READY, SECTION_READY, ZONE_ALARM, ZONE_MASKING, ZONE_TAMPER
+from .const import (
+    DOMAIN,
+    SECTION_DISARMED,
+    SECTION_NOT_READY,
+    SECTION_READY,
+    ZONE_ALARM,
+    ZONE_MASKING,
+    ZONE_TAMPER,
+)
 from .coordinator import AlphaVisionCoordinator
 from .events import FAULT_GROUPS
 from .entity import AlphaVisionEntity, AlphaVisionZoneEntity
@@ -68,6 +76,7 @@ class AlphaVisionZoneSensor(AlphaVisionZoneEntity, BinarySensorEntity):
         status = zone.get("status", 0)
         return {
             "zone": self._input_id,
+            "section": zone.get("section"),
             "tamper": bool(status & ZONE_TAMPER),
             "masking": bool(status & ZONE_MASKING),
             "bypassed": zone.get("bypassed", False),
@@ -93,19 +102,22 @@ class AlphaVisionZoneTamperSensor(AlphaVisionZoneEntity, BinarySensorEntity):
 
 
 class AlphaVisionReadySensor(AlphaVisionEntity, BinarySensorEntity):
-    """On when a disarmed section is ready to arm (no zone open).
+    """On when a disarmed section is ready to arm: none of its zones is open.
 
-    Only panels that report "ready" and "not ready" per section fill this in. The
-    AlphaVision ML (firmware 5.08) reports only armed or disarmed, so the sensor stays
-    unknown there; it is off by default and can be switched on where the panel reports it.
+    Panels that report "ready" and "not ready" per section are followed as they report.
+    The AlphaVision ML (firmware 5.08) reports only armed or disarmed; there the sensor
+    looks at the zones of the section (from the zone arrangement), leaving out fire zones
+    and bypassed zones. Unknown while the section is armed, and off by default when no
+    zone is known to belong to the section.
     """
 
     _attr_translation_key = "section_ready"
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: AlphaVisionCoordinator, section: int) -> None:
         super().__init__(coordinator, f"section_{section}_ready")
         self._section = section
+        zones = (coordinator.data or {}).get("inputs", {}).values()
+        self._attr_entity_registry_enabled_default = any(z.get("section") == section for z in zones)
         name = coordinator.section_names.get(section)
         if name:
             self._attr_translation_key = "section_ready_named"
@@ -115,10 +127,33 @@ class AlphaVisionReadySensor(AlphaVisionEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        state = (self.coordinator.data or {}).get("sections", {}).get(self._section)
-        if state not in (SECTION_READY, SECTION_NOT_READY):
+        data = self.coordinator.data or {}
+        state = data.get("sections", {}).get(self._section)
+        if state in (SECTION_READY, SECTION_NOT_READY):
+            return state == SECTION_READY
+        if state != SECTION_DISARMED:
             return None
-        return state == SECTION_READY
+        zones = [z for z in data.get("inputs", {}).values() if z.get("section") == self._section]
+        if not zones:
+            return None
+        entry = self.coordinator.config_entry
+        return not any(
+            z["status"] & ZONE_ALARM and not z.get("bypassed") and not is_fire_zone(z, entry) for z in zones
+        )
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data or {}
+        entry = self.coordinator.config_entry
+        open_zones = [
+            z["name"]
+            for z in data.get("inputs", {}).values()
+            if z.get("section") == self._section
+            and z["status"] & ZONE_ALARM
+            and not z.get("bypassed")
+            and not is_fire_zone(z, entry)
+        ]
+        return {"open_zones": open_zones}
 
 
 class AlphaVisionFireSensor(AlphaVisionEntity, BinarySensorEntity):

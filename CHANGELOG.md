@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.4
+
+**New**
+- *Ready to arm* per section also on the AlphaVision ML: the integration reads which section each zone belongs to and
+  shows *on* when none of the section's zones is open. Fire zones and bypassed zones do not count. The open zones are
+  listed in the attribute `open_zones`. While a section is armed the sensor shows *unknown*
+- Each zone shows its section in the attribute `section`
+
 ## 3.2.3
 
 **Changed**

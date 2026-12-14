@@ -312,3 +312,64 @@ async def test_last_event_restored_after_restart(hass: HomeAssistant) -> None:
     state = hass.states.get("sensor.alarm_panel_last_event")
     assert state.state == "INBRAAK"
     assert state.attributes["id"] == 1
+
+
+def _zone_block(*zones):
+    """A zone arrangement answer: 3 bytes, then a record of 22 bytes per zone, each
+    followed by the section byte (the first byte of the next record)."""
+    out = bytearray(3)
+    for name, section in zones:
+        out += bytes([0, 1, 1]) + name.encode().ljust(16) + bytes(3)
+    out += bytes(1)
+    for i, (_name, section) in enumerate(zones):
+        out[3 + (i + 1) * 22] = section
+    return bytes(out)
+
+
+def test_zone_block_sections() -> None:
+    from custom_components.alphavision.client import parse_zone_block
+
+    data = _zone_block(("0.10 PIR KANTOOR", 1), ("1.05 PIR GR SLPK", 2), ("1.04 PIR KL SLPK", 2), ("0.10 DEUR", 1))
+    zones, count = parse_zone_block(1, data)
+    assert count == 4
+    assert {n: z["section"] for n, z in zones.items()} == {1: 1, 2: 2, 3: 2, 4: 1}
+    assert zones[2]["name"] == "1.05 PIR GR SLPK"
+    # a later block numbers on from 45
+    zones, _ = parse_zone_block(2, data)
+    assert min(zones) == 45
+
+
+async def test_ready_to_arm_from_zones(hass: HomeAssistant) -> None:
+    """The ML reports only disarmed: ready follows the zones of each section."""
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    fake = FakeClient("x")
+    fake.sections = {1: 2, 2: 2}
+    arrangement = {
+        1: {"name": "0.01 DEUR VOOR", "sensor_type": 1, "reaction": 1, "section": 1},
+        2: {"name": "1.02 PIR SLPK", "sensor_type": 2, "reaction": 2, "section": 2},
+        3: {"name": "1.01 ROOK OVERLOOP", "sensor_type": 9, "reaction": 9, "section": 2},
+    }
+
+    async def get_input_arrangement():
+        return {"inputs": arrangement}
+
+    fake.get_input_arrangement = get_input_arrangement
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    huis, garage = "binary_sensor.alarm_panel_huis_ready_to_arm", "binary_sensor.alarm_panel_garage_ready_to_arm"
+    assert hass.states.get(huis).state == "on"
+    assert hass.states.get(garage).state == "on"
+    fake.zones[3] = 0x01  # front door (section 1) opens
+    fake.zones[3 + 2 * 2] = 0x01  # smoke (section 2) detects: does not count
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(huis).state == "off"
+    assert hass.states.get(huis).attributes["open_zones"] == ["0.01 DEUR VOOR"]
+    assert hass.states.get(garage).state == "on"
+    fake.sections[1] = 1  # armed: ready means nothing
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get(huis).state == "unknown"

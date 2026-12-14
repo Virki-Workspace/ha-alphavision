@@ -35,7 +35,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
         # Raw section arrangement answer (0x0131), to confirm its layout.
         "section_names_raw": coordinator.section_names_raw.hex() if coordinator.section_names_raw else None,
         "zones": {
-            idx: {k: z.get(k) for k in ("name", "status", "bypassed", "sensor_type", "reaction")}
+            idx: {k: z.get(k) for k in ("name", "status", "bypassed", "sensor_type", "reaction", "section")}
             | {"record_rest": coordinator.input_arrangement.get(idx, {}).get("record_rest")}
             for idx, z in data.get("inputs", {}).items()
         },

@@ -30,7 +30,9 @@ itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.
   tampered.
 - **Fire and intrusion apart:** *Fire alarm* and *Intrusion alarm* sensors, so you can give each its own lights and
   voice messages (examples in [examples/automations.yaml](examples/automations.yaml)).
-- **Ready to arm** per section, for panels that report it (off by default; the AlphaVision ML does not report it).
+- **Ready to arm** per section: see whether a door or window is still open before you arm, with the open zones
+  listed. The AlphaVision ML does not report it itself, so the integration works it out from the zones of each section
+  (fire zones and bypassed zones left out).
 - **Live:** changes and panel events arrive within a second or two. Every event is also fired on the Home
   Assistant bus as `alphavision_event` and shown in *Last event*, which keeps the last event over a restart.
 - **Tidy standard views:** only the sections the panel marks as in use get their own alarm panel, each mode has its
