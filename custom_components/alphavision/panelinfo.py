@@ -30,12 +30,23 @@ def _text(raw: bytes) -> str:
 
 
 def parse_equipment(raw: bytes | None) -> dict[str, Any]:
-    """Equipment information answer (0x0143), message version 2 or 3 as on the UNii."""
+    """Equipment information answer (0x0143): message version 1 (AlphaVision ML), or 2 or 3 as on the UNii."""
     if not raw or len(raw) < 21:
         return {}
     info: dict[str, Any] = {}
     try:
         version = raw[1]
+        if version == 1:
+            # AlphaVision ML (firmware 5.08): software version, build date and the name as
+            # text ending in a zero byte each, without length bytes.
+            parts = raw[2:].split(b"\x00")
+            if len(parts) < 3:
+                return {}
+            info["software_version"] = _text(parts[0])
+            info["software_date"] = _text(parts[1])
+            if _text(parts[2]):
+                info["name"] = _text(parts[2])
+            return info
         if version == 2:
             info["software_version"] = _text(raw[2:7]).rstrip(".")
             info["software_date"] = _text(raw[7:19])

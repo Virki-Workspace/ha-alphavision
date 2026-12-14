@@ -55,10 +55,10 @@ value 0) over header and encrypted body. All numbers are big-endian.
 | 0x0102 | 0x0103 | Event, pushed by the panel. The client acknowledges each with 0x0103 and the event id. |
 | 0x0108 | 0x0107 | Device status (modules). Layout *to confirm*; shown raw. |
 | 0x0109 | | Clear alarm memory. Data and answer *to confirm*. |
-| 0x0142 | 0x0143 | Equipment information, no request data. Answer as on the UNii: message version (byte 1), software version, name, maximum zones, sections and users, and (version 3) a device id holding serial number and MAC address. *To confirm on the ML.* |
-| 0x0144 | 0x0145 | Panel clock, no request data. Answer layout *to confirm*; the integration looks for year − 2000, month, day, hour, minute, second (as in events, or as packed decimals) and keeps the raw answer in the diagnostics. |
+| 0x0142 | 0x0143 | Equipment information, no request data. Answer as on the UNii: message version (byte 1), software version, name, maximum zones, sections and users, and (version 3) a device id holding serial number and MAC address. The ML (firmware 5.08) answers with message version 1: software version, build date and name, each as text ending in a zero byte, followed by more fields not yet understood. It holds no MAC address in readable form; the integration takes model, firmware and MAC address from the network search answer (below). |
+| 0x0144 | 0x0145 | Panel clock, no request data. On the ML (firmware 5.08) six bytes: year − 2000, month, day, hour, minute, second, as plain numbers (as in events). |
 | 0x0146 | 0x0147 | Set the panel clock. Sent only when the user presses *Set panel clock*: the clock answer with the time replaced, in the same layout. *To confirm.* |
-| 0x011E | 0x011F | Output status, no request data. Layout *to confirm*; read as one byte per output (0/1) when it looks like that. |
+| 0x011E | 0x011F | Output status, no request data. The ML (firmware 5.08) answered with a single byte; its meaning is not known yet (perhaps one bit per output). The integration only uses one byte per output (0/1), so output switches show an assumed state on the ML. |
 | 0x011C | 0x011D | Set an output. Sent only for outputs the user names in the options. Data assumed as for bypass: 00, user code, output number, 01 on / 00 off. *To confirm.* |
 | 0x0130 | 0x0131 | Section names. Request data `00 01`. Answer (seen on firmware 5.08): one record of 18 bytes per section, section 1 first: 2 bytes (01 for sections 1–2 and 00 for 3–8 on our panel; meaning *to confirm*, perhaps "in use"), then the name in 16 bytes padded with spaces. Default names ("SECTIE n") are not used. |
 

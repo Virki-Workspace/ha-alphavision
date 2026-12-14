@@ -18,7 +18,7 @@ from custom_components.alphavision.panelinfo import (
     parse_outputs,
 )
 
-from .conftest import FakeClient, equipment_answer
+from .conftest import FakeClient, equipment_answer, ml_equipment_answer
 from .test_integration import DATA, _setup, device
 
 REPLY = (
@@ -58,6 +58,12 @@ def test_equipment_information() -> None:
     assert info["mac"] == "94:31:90:00:00:01"
     assert parse_equipment(b"\x00\x09" + bytes(30)) == {}
     assert parse_equipment(None) == {}
+
+
+def test_equipment_information_ml() -> None:
+    info = parse_equipment(ml_equipment_answer())
+    assert info == {"software_version": "5.08", "software_date": "Jun 29 2022", "name": "AlphaVision ML"}
+    assert parse_equipment(b"\x00\x01" + b"5.08" + bytes(20)) == {"software_version": "5.08", "software_date": ""}
 
 
 def test_clock_layouts() -> None:
@@ -118,6 +124,27 @@ async def test_fault_state_restored_after_restart(hass: HomeAssistant) -> None:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.alarm_panel_panel_battery").state == "on"
+
+
+async def test_ml_device_from_network_answer(hass: HomeAssistant, no_network_search) -> None:
+    """The ML equipment answer has no MAC address: it comes from the network search."""
+    no_network_search.return_value = [parse_discovery(REPLY) | {"host": "192.0.2.70"}]
+    entry = MockConfigEntry(domain=DOMAIN, data={**DATA, "host": "192.0.2.70"}, title="Alarm panel")
+    entry.add_to_hass(hass)
+    fake = FakeClient("192.0.2.70")
+    fake.equipment = ml_equipment_answer()
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    found = globals()["device"](hass, entry, entry.entry_id)
+    assert found.sw_version == "5.08" and found.model == "AlphaVision ML"
+    assert (dr.CONNECTION_NETWORK_MAC, "94:31:9b:00:00:01") in found.connections
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    from custom_components.alphavision.diagnostics import _raw
+
+    raw = _raw(coordinator)
+    assert b"SECRET" not in bytes.fromhex(raw["equipment"])
+    assert raw["equipment_rest_lengths"] == [0, 15, 0]
 
 
 async def test_panel_information_on_device(hass: HomeAssistant) -> None:

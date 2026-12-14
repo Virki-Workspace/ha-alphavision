@@ -58,7 +58,13 @@ def _raw(coordinator) -> dict:
     if hexed:
         data = bytes.fromhex(hexed)
         keep = 20  # message version and software version only, when the layout is not understood
-        if coordinator.equipment.get("name") is not None and len(data) > 19:
+        if len(data) > 1 and data[1] == 1:
+            # ML layout: texts ending in a zero byte. Keep version, date and name; of the
+            # rest only the length of each part, to learn the layout without the contents.
+            parts = data[2:].split(b"\x00")
+            keep = 2 + sum(len(part) + 1 for part in parts[:3])
+            raw["equipment_rest_lengths"] = [len(part) for part in parts[3:]]
+        elif coordinator.equipment.get("name") is not None and len(data) > 19:
             keep = 20 + data[19] + 6  # name and the maximum numbers, not the device id
         raw["equipment"] = data[:keep].hex()
     return raw

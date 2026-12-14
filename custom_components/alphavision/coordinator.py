@@ -26,11 +26,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import AlphaVisionClient
+from .discovery import async_discover
 from .events import event_type, fault_change
 from .panelinfo import build_time, find_time, parse_equipment, parse_outputs
 from .const import (
@@ -191,7 +192,29 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.device_info["serial_number"] = info["serial_number"]
         if info.get("mac"):
             self.device_info["connections"] = {(CONNECTION_NETWORK_MAC, info["mac"])}
+        if not info.get("mac") or not info.get("name"):
+            await self._read_network_answer()
         await self._read_clock()
+
+    async def _read_network_answer(self) -> None:
+        """Model, firmware and MAC address from the panel's answer to the network search."""
+        try:
+            found = await async_discover(timeout=1.5)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Network search not possible: %s", err)
+            return
+        panel = next((p for p in found if p.get("host") == self.client.ip), None)
+        if not panel:
+            return
+        if panel.get("model") and not self.equipment.get("name"):
+            self.equipment["name"] = panel["model"]
+            self.device_info["model"] = panel["model"]
+        if panel.get("version") and not self.equipment.get("software_version"):
+            self.equipment["software_version"] = panel["version"]
+            self.device_info["sw_version"] = panel["version"]
+        if panel.get("mac"):
+            self.equipment["mac"] = format_mac(panel["mac"])
+            self.device_info["connections"] = {(CONNECTION_NETWORK_MAC, self.equipment["mac"])}
 
     async def _read_clock(self) -> bytes | None:
         try:

@@ -16,7 +16,7 @@ def no_network_search():
     """No UDP broadcast in tests unless a test sets its own answer."""
     with patch("custom_components.alphavision.discovery.async_discover", return_value=[]) as mock, patch(
         "custom_components.alphavision.config_flow.async_discover", mock
-    ):
+    ), patch("custom_components.alphavision.coordinator.async_discover", mock):
         yield mock
 
 
@@ -25,6 +25,11 @@ def equipment_answer(version="5.08", name="AlphaVision ML", device_id="A12345678
     head = bytes([0x00, 0x03]) + version.encode().ljust(17)
     body = bytes([len(name)]) + name.encode() + b"\x00\xc8\x10\x08\x00\x64"
     return head + body + bytes([len(device_id)]) + device_id.encode()
+
+
+def ml_equipment_answer(rest=b"\x00\x01\x02SECRET-SERIAL\x00"):
+    """Equipment information as the AlphaVision ML sends it (message version 1, firmware 5.08)."""
+    return b"\x00\x01" + b"5.08\x00" + b"Jun 29 2022\x00" + b"AlphaVision ML\x00" + rest
 
 
 def section_records(*names):
@@ -36,6 +41,7 @@ class FakeClient:
     """Behaves like AlphaVisionClient with two sections and three zones."""
 
     def __init__(self, ip, port=6502, shared_key=None):
+        self.ip = ip
         self._connected = False
         self.writer = None
         self.events = []

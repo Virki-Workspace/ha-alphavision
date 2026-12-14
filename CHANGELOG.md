@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.1
+
+**Fixed**
+- AlphaVision ML: firmware version, model and MAC address appear on the device again. The ML sends its equipment
+  information in a different layout from the UNii; model and MAC address now come from the panel's answer to the
+  network search
+- A test no longer relies on the order in which Home Assistant delivers two events
+
 ## 3.2.0
 
 **New**
