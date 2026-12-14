@@ -98,7 +98,8 @@ async def test_faults_unknown_until_event(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     assert hass.states.get(mains).state == "on"
     assert hass.states.get(battery).attributes["items"] == ["0.01 DEUR VOOR"]
-    assert seen[0]["type"] == "mains_failure" and seen[0]["category"] == "fault"
+    mains_event = next(e for e in seen if e["id"] == 29)  # the bus does not promise an order
+    assert mains_event["type"] == "mains_failure" and mains_event["category"] == "fault"
     fake.events += [{"id": 30, "sections": []}, {"id": 38, "zone_name": "0.01 DEUR VOOR", "sections": []}]
     await coordinator.async_refresh()
     await hass.async_block_till_done()
