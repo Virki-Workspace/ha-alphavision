@@ -32,6 +32,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class AlphaVisionClearAlarmMemoryButton(AlphaVisionEntity, ButtonEntity):
     _attr_translation_key = "clear_alarm_memory"
+    _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
         super().__init__(coordinator, "clear_alarm_memory")

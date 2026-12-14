@@ -2,10 +2,32 @@
   "entity": {
     "alarm_control_panel": {
       "section": {
-        "default": "mdi:shield-home"
+        "default": "mdi:shield-home",
+        "state": {
+          "disarmed": "mdi:shield-off-outline",
+          "armed_away": "mdi:shield-lock",
+          "armed_home": "mdi:shield-home",
+          "armed_night": "mdi:shield-moon",
+          "armed_custom_bypass": "mdi:shield-half-full",
+          "arming": "mdi:shield-sync",
+          "pending": "mdi:shield-alert",
+          "triggered": "mdi:bell-ring",
+          "disarming": "mdi:shield-sync"
+        }
       },
       "system": {
-        "default": "mdi:shield-lock"
+        "default": "mdi:shield-lock",
+        "state": {
+          "disarmed": "mdi:shield-off-outline",
+          "armed_away": "mdi:shield-lock",
+          "armed_home": "mdi:shield-home",
+          "armed_night": "mdi:shield-moon",
+          "armed_custom_bypass": "mdi:shield-half-full",
+          "arming": "mdi:shield-sync",
+          "pending": "mdi:shield-alert",
+          "triggered": "mdi:bell-ring",
+          "disarming": "mdi:shield-sync"
+        }
       }
     },
     "binary_sensor": {

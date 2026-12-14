@@ -44,8 +44,12 @@ async def test_entities_and_states(hass: HomeAssistant) -> None:
     entry, fake = await _setup(hass)
     assert hass.states.get("alarm_control_panel.alarm_panel_huis").state == "disarmed"
     assert hass.states.get("alarm_control_panel.alarm_panel_whole_system").state == "disarmed"
-    assert hass.states.get("binary_sensor.alarm_panel_huis_ready_to_arm").state == "on"
-    assert hass.states.get("binary_sensor.alarm_panel_garage_ready_to_arm").state == "off"
+    # ready to arm is off by default (the ML does not report it)
+    ready = er.async_get(hass).async_get("binary_sensor.alarm_panel_huis_ready_to_arm")
+    assert ready.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    # faults and clear alarm memory stay out of the area and security views
+    assert er.async_get(hass).async_get("binary_sensor.alarm_panel_mains_failure").entity_category == "diagnostic"
+    assert er.async_get(hass).async_get("button.alarm_panel_clear_alarm_memory").entity_category == "config"
     assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_1")).attributes["device_class"] == "door"
     assert hass.states.get(zone_id(hass, entry, "binary_sensor", "input_3")).attributes["device_class"] == "smoke"
     assert hass.states.get("binary_sensor.alarm_panel_fire_alarm").state == "off"
@@ -262,3 +266,49 @@ async def test_section_names_of_real_panel(hass: HomeAssistant) -> None:
     assert parse_section_names(raw, list(range(1, 9))) == {}
     assert parse_section_names(section_records("HUIS", "SECTIE 2", "SCHUUR"), [1, 2, 3]) == {1: "HUIS", 3: "SCHUUR"}
     assert parse_section_names(raw[:-1], [1]) == {}  # not whole records: not used
+
+
+async def test_ready_to_arm_when_panel_reports_it(hass: HomeAssistant) -> None:
+    """Panels that report ready (3) and not ready (4) fill the sensor in; disarmed (2) leaves it unknown."""
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for key in ("section_1_ready", "section_2_ready"):
+        registry.async_get_or_create("binary_sensor", DOMAIN, f"{entry.entry_id}_{key}", config_entry=entry)
+    fake = FakeClient("x")
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    ids = [registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_section_{n}_ready") for n in (1, 2)]
+    assert hass.states.get(ids[0]).state == "on"  # section 1 reports ready
+    assert hass.states.get(ids[1]).state == "unknown"  # section 2 reports only disarmed
+
+
+async def test_sections_not_in_use_are_left_out(hass: HomeAssistant) -> None:
+    """Sections the panel marks as not in use get no entities; old ones are removed."""
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA, title="Alarm panel")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create("alarm_control_panel", DOMAIN, f"{entry.entry_id}_section_3", config_entry=entry)
+    fake = FakeClient("x")
+    fake.sections = {1: 2, 2: 2, 3: 2}
+    fake.section_names_raw = section_records("HUIS", "GARAGE") + b"\x00\x00" + b"SECTIE 3".ljust(16)
+    with patch("custom_components.alphavision.AlphaVisionClient", return_value=fake):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert registry.async_get(old.entity_id) is None
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, f"{entry.entry_id}_section_3_ready") is None
+    assert hass.states.get("alarm_control_panel.alarm_panel_huis") is not None
+    # the whole system still holds every section
+    assert hass.states.get("alarm_control_panel.alarm_panel_whole_system").attributes["sections"] == [1, 2, 3]
+
+
+async def test_last_event_restored_after_restart(hass: HomeAssistant) -> None:
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache
+
+    mock_restore_cache(hass, [State("sensor.alarm_panel_last_event", "INBRAAK", {"id": 1, "type": "alarm"})])
+    entry, fake = await _setup(hass)
+    state = hass.states.get("sensor.alarm_panel_last_event")
+    assert state.state == "INBRAAK"
+    assert state.attributes["id"] == 1

@@ -30,16 +30,20 @@ itself based on the UNii integration by unii-security. See [CREDITS.md](CREDITS.
   tampered.
 - **Fire and intrusion apart:** *Fire alarm* and *Intrusion alarm* sensors, so you can give each its own lights and
   voice messages (examples in [examples/automations.yaml](examples/automations.yaml)).
-- **Ready to arm** per section: see whether a door or window is still open before you arm.
+- **Ready to arm** per section, for panels that report it (off by default; the AlphaVision ML does not report it).
 - **Live:** changes and panel events arrive within a second or two. Every event is also fired on the Home
-  Assistant bus as `alphavision_event` and shown in *Last event*.
+  Assistant bus as `alphavision_event` and shown in *Last event*, which keeps the last event over a restart.
+- **Tidy standard views:** only the sections the panel marks as in use get their own alarm panel, each mode has its
+  own icon, and *Clear alarm memory* sits with the device's settings. The Home Assistant area and security views then
+  show the alarm without extra work.
 - **Walk test:** switch it on, walk past every detector, and see which zones did and did not detect. Sends nothing to
   the panel, so no siren.
 - **Who did it:** the alarm panels show who last armed or disarmed (from the panel's events).
 - **Faults:** sensors for mains failure, the panel battery, panel tamper, a detector or siren with a low battery or
   tamper, a missing wireless device, radio jamming, communication faults, a smoke detector that needs cleaning and
   the mySmartControl connection. The panel reports these only when they start or end, so a sensor shows *unknown*
-  until the first such event; after a restart it keeps its last state.
+  until the first such event; after a restart it keeps its last state. They sit with the device's diagnostics, so they
+  stay out of the area and security views; use the faults blueprint to be told about them.
 - **Panel information:** firmware, model, serial number and MAC address on the device page, and the panel's clock as
   a sensor with the difference from Home Assistant. *Set panel clock* sets it to Home Assistant's time (only when
   you press it).

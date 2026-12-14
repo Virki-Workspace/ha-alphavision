@@ -60,7 +60,7 @@ value 0) over header and encrypted body. All numbers are big-endian.
 | 0x0146 | 0x0147 | Set the panel clock. Sent only when the user presses *Set panel clock*: the clock answer with the time replaced, in the same layout. *To confirm.* |
 | 0x011E | 0x011F | Output status, no request data. The ML (firmware 5.08) answered with a single byte; its meaning is not known yet (perhaps one bit per output). The integration only uses one byte per output (0/1), so output switches show an assumed state on the ML. |
 | 0x011C | 0x011D | Set an output. Sent only for outputs the user names in the options. Data assumed as for bypass: 00, user code, output number, 01 on / 00 off. *To confirm.* |
-| 0x0130 | 0x0131 | Section names. Request data `00 01`. Answer (seen on firmware 5.08): one record of 18 bytes per section, section 1 first: 2 bytes (01 for sections 1–2 and 00 for 3–8 on our panel; meaning *to confirm*, perhaps "in use"), then the name in 16 bytes padded with spaces. Default names ("SECTIE n") are not used. |
+| 0x0130 | 0x0131 | Section names. Request data `00 01`. Answer (seen on firmware 5.08): one record of 18 bytes per section, section 1 first: 2 bytes (01 for sections 1–2 and 00 for 3–8 on our panel, matching the sections that hold zones; read as "in use" since 3.2.3, while the section status reports every section as disarmed), then the name in 16 bytes padded with spaces. Default names ("SECTIE n") are not used. |
 
 Other commands exist (ready-to-arm, group names, flush event buffer, general response) but are not used.
 

@@ -22,6 +22,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .client import AlphaVisionClient
 from .const import CONF_SHARED_KEY, DOMAIN, MANUFACTURER, MODEL_ZONE
@@ -48,10 +49,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     _register_devices(hass, entry, coordinator)
+    _remove_unused_sections(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.start_listener()
     entry.async_on_unload(entry.add_update_listener(_update_listener))
     return True
+
+
+def _remove_unused_sections(hass: HomeAssistant, entry: ConfigEntry, coordinator: AlphaVisionCoordinator) -> None:
+    """Remove the entities of sections the panel marks as not in use (made by earlier versions)."""
+    unused = set((coordinator.data or {}).get("sections", {})) - set(coordinator.sections_in_use)
+    if not unused:
+        return
+    ent_reg = er.async_get(hass)
+    for sec in unused:
+        for key in (f"section_{sec}", f"section_{sec}_ready"):
+            platform = "alarm_control_panel" if key == f"section_{sec}" else "binary_sensor"
+            entity_id = ent_reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{key}")
+            if entity_id:
+                ent_reg.async_remove(entity_id)
 
 
 def _register_devices(hass: HomeAssistant, entry: ConfigEntry, coordinator: AlphaVisionCoordinator) -> None:

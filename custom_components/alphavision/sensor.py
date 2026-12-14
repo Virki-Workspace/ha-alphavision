@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
 from .coordinator import AlphaVisionCoordinator
@@ -31,11 +32,24 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
 
-class AlphaVisionLastEventSensor(AlphaVisionEntity, SensorEntity):
+class AlphaVisionLastEventSensor(AlphaVisionEntity, SensorEntity, RestoreEntity):
+    """The last event, kept over a restart until the panel sends a newer one."""
+
     _attr_translation_key = "last_event"
 
     def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
         super().__init__(coordinator, "last_event")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if self.coordinator.last_event or last is None or last.state in (None, "unknown", "unavailable"):
+            return
+        event = {k: v for k, v in last.attributes.items() if k not in ("friendly_name", "icon")}
+        event.setdefault("description", last.state)
+        if "id" in event:
+            self.coordinator.last_event = event
+            self.async_write_ha_state()
 
     @property
     def native_value(self) -> str | None:

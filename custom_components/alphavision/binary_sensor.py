@@ -22,7 +22,7 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN, SECTION_READY, ZONE_ALARM, ZONE_MASKING, ZONE_TAMPER
+from .const import DOMAIN, SECTION_NOT_READY, SECTION_READY, ZONE_ALARM, ZONE_MASKING, ZONE_TAMPER
 from .coordinator import AlphaVisionCoordinator
 from .events import FAULT_GROUPS
 from .entity import AlphaVisionEntity, AlphaVisionZoneEntity
@@ -36,7 +36,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     for input_id in data.get("inputs", {}):
         entities.append(AlphaVisionZoneSensor(coordinator, input_id))
         entities.append(AlphaVisionZoneTamperSensor(coordinator, input_id))
-    for sec in sorted(data.get("sections", {})):
+    for sec in coordinator.sections_in_use or sorted(data.get("sections", {})):
         entities.append(AlphaVisionReadySensor(coordinator, sec))
     entities.append(AlphaVisionFireSensor(coordinator))
     entities.append(AlphaVisionIntrusionSensor(coordinator))
@@ -93,9 +93,15 @@ class AlphaVisionZoneTamperSensor(AlphaVisionZoneEntity, BinarySensorEntity):
 
 
 class AlphaVisionReadySensor(AlphaVisionEntity, BinarySensorEntity):
-    """On when a disarmed section is ready to arm (no zone open)."""
+    """On when a disarmed section is ready to arm (no zone open).
+
+    Only panels that report "ready" and "not ready" per section fill this in. The
+    AlphaVision ML (firmware 5.08) reports only armed or disarmed, so the sensor stays
+    unknown there; it is off by default and can be switched on where the panel reports it.
+    """
 
     _attr_translation_key = "section_ready"
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: AlphaVisionCoordinator, section: int) -> None:
         super().__init__(coordinator, f"section_{section}_ready")
@@ -110,7 +116,9 @@ class AlphaVisionReadySensor(AlphaVisionEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         state = (self.coordinator.data or {}).get("sections", {}).get(self._section)
-        return None if state is None else state == SECTION_READY
+        if state not in (SECTION_READY, SECTION_NOT_READY):
+            return None
+        return state == SECTION_READY
 
 
 class AlphaVisionFireSensor(AlphaVisionEntity, BinarySensorEntity):
@@ -161,8 +169,6 @@ FAULT_DEVICE_CLASS = {
     "device_battery": BinarySensorDeviceClass.BATTERY,
     "device_tamper": BinarySensorDeviceClass.TAMPER,
 }
-# Shown with the main entities; the rest are diagnostic.
-FAULT_MAIN = {"mains", "battery", "panel_tamper"}
 
 
 class AlphaVisionFaultSensor(AlphaVisionEntity, BinarySensorEntity, RestoreEntity):
@@ -177,8 +183,9 @@ class AlphaVisionFaultSensor(AlphaVisionEntity, BinarySensorEntity, RestoreEntit
         self._group = group
         self._attr_translation_key = f"fault_{group}"
         self._attr_device_class = FAULT_DEVICE_CLASS.get(group, BinarySensorDeviceClass.PROBLEM)
-        if group not in FAULT_MAIN:
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        # With the device's other diagnostics, out of the area and security views:
+        # the panel reports a fault only when it starts or ends.
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

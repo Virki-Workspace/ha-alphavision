@@ -68,8 +68,10 @@ async def async_setup_entry(
 ) -> None:
     coordinator: AlphaVisionCoordinator = hass.data[DOMAIN][entry.entry_id]
     sections = sorted(coordinator.data.get("sections", {}).keys()) or [1]
+    # One entity per section in use; the whole system keeps every section, as before.
+    in_use = [sec for sec in sections if sec in coordinator.sections_in_use] or sections
     entities: list[AlarmControlPanelEntity] = [
-        AlphaVisionSectionAlarm(coordinator, entry, [sec], f"section_{sec}") for sec in sections
+        AlphaVisionSectionAlarm(coordinator, entry, [sec], f"section_{sec}") for sec in in_use
     ]
     entities.append(AlphaVisionSectionAlarm(coordinator, entry, sections, "master", system=True))
     async_add_entities(entities)

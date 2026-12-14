@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.2.3
+
+**Changed**
+- Only the sections the panel marks as in use get their own alarm panel. Entities of the other sections, made by
+  earlier versions, are removed. *Whole system* still holds every section, as before
+- *Ready to arm* is off by default and shows *unknown* unless the panel reports "ready" or "not ready". The
+  AlphaVision ML reports only armed or disarmed, so the sensor was always off there
+- The fault sensors sit with the device's diagnostics and *Clear alarm memory* with its settings, so the area and
+  security views show only the alarm itself
+- Each alarm mode has its own icon
+
+**Fixed**
+- *Last event* keeps the last event over a restart
+
+**Diagnostics**
+- The download holds the bytes of each zone record that are not understood yet, to learn which section a zone
+  belongs to
+
 ## 3.2.2
 
 **Changed**

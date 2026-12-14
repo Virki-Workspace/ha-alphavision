@@ -87,6 +87,19 @@ def parse_section_names(raw: bytes | None, sections: list[int]) -> dict[int, str
     return names
 
 
+def parse_sections_in_use(raw: bytes | None, sections: list[int]) -> list[int]:
+    """Sections the panel marks as in use in the section arrangement answer (0x0131).
+
+    Seen on an AlphaVision ML (firmware 5.08): the first 2 bytes of each section record
+    are 01 for the sections in use and 00 for the others, while the section status still
+    reports every section as disarmed. Without a clear answer all sections are kept.
+    """
+    if not raw or len(raw) % SECTION_RECORD or len(raw) // SECTION_RECORD < max(sections, default=0):
+        return list(sections)
+    used = [sec for sec in sections if any(raw[(sec - 1) * SECTION_RECORD : (sec - 1) * SECTION_RECORD + 2])]
+    return used or list(sections)
+
+
 def parse_name_option(value: str | None) -> dict[int, str]:
     """'1=Huis, 2=Garage' into {1: 'Huis', 2: 'Garage'}."""
     names: dict[int, str] = {}
@@ -121,6 +134,7 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.input_arrangement: dict[int, dict[str, Any]] = {}
         # Section names: from the panel, overruled by the options.
         self.section_names_raw: bytes | None = None
+        self.sections_in_use: list[int] = []
         self.section_names: dict[int, str] = {}
         self._tamper_issues: set[int] = set()
         self.intrusion_sections: set[int] = set()
@@ -294,6 +308,7 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def resolve_section_names(self) -> None:
         """After the first poll, when the programmed sections are known."""
         sections = sorted((self.data or {}).get("sections", {}))
+        self.sections_in_use = parse_sections_in_use(self.section_names_raw, sections)
         self.section_names = {
             **parse_section_names(self.section_names_raw, sections),
             **parse_name_option(self.config_entry.options.get(CONF_SECTION_NAMES)),

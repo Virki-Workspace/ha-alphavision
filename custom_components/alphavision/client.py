@@ -419,7 +419,9 @@ class AlphaVisionClient:
                          inputs[input_num] = {
                             "name": name,
                             "sensor_type": sensor_type,
-                            "reaction": reaction
+                            "reaction": reaction,
+                            # bytes not understood yet (one may hold the section), for diagnostics
+                            "record_rest": (data[offset:offset+1] + data[offset+19:offset+22]).hex(),
                         }
 
                     offset += 22
