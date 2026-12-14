@@ -316,3 +316,36 @@ async def test_schedule_disarm_never_during_alarm(hass: HomeAssistant, freezer) 
     await _settle()
     assert len(disarm) == 1
     await _stop(hass)
+
+
+async def test_phone_picked_from_list(hass: HomeAssistant) -> None:
+    """A phone chosen in the list gets its mobile app notify action, also beside a typed one."""
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain="mobile_app", title="Arnold iPhone")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("mobile_app", "abc")}, name="Arnold iPhone")
+    picked = async_mock_service(hass, "notify", "mobile_app_arnold_iphone")
+    phone, _, _ = await _alarm(hass, phone_devices=[device.id])
+    hass.states.async_set("alarm_control_panel.whole", "triggered", {"friendly_name": "Whole system"})
+    await _settle()
+    assert picked and picked[0].data["title"] == "INTRUSION ALARM"
+    assert phone and phone[0].data["title"] == "INTRUSION ALARM"
+
+
+async def test_schedule_phone_from_list_only(hass: HomeAssistant, freezer) -> None:
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain="mobile_app", title="010-010")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("mobile_app", "x")}, name="010-010")
+    picked = async_mock_service(hass, "notify", "mobile_app_010_010")
+    phone, _, _ = await _schedule(hass, freezer, "21:50:00", notify_services=[], phone_devices=[device.id])
+    await _to(hass, freezer, "21:55")
+    assert [c.data["title"] for c in picked] == ["ARMING SOON"]
+    assert not phone
+    await _stop(hass)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.2
+
+**Changed**
+- Blueprints: phones are picked from a list of the phones with the Home Assistant app, instead of typing their
+  notify actions. Typed notify actions still work, for anything not in the list; automations made with 3.2.1 keep
+  working unchanged
+
 ## 3.2.1
 
 **Fixed**

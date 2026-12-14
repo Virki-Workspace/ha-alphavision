@@ -117,6 +117,10 @@ says *fire*, *panic* or *intrusion* and where (detector and section, for example
 add the *Last event* sensor), and comes back every few minutes until someone responds or the alarm is over. Then it
 says so.
 
+You pick the phones from a list of the phones that have the Home Assistant app; give each phone its own name in the
+app first, so you can tell them apart. Anything not in that list (another notifier) can still be typed as a notify
+action. The same list is in the faults and the schedule blueprints.
+
 | Button | What it does |
 |---|---|
 | ✋ **I'm on it** | Everyone gets "*name* is on it". The alarm notifications pause for 15 minutes; if the alarm is still on after that, they start again. |

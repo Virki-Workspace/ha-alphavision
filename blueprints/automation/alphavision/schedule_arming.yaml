@@ -92,9 +92,18 @@ blueprint:
           min: 0
           max: 60
           unit_of_measurement: min
+    phone_devices:
+      name: Phones
+      description: Optional. The phones with the Home Assistant app that get the messages.
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
     notify_services:
-      name: Notify actions of the phones
-      description: Optional. One per line, for example notify.mobile_app_my_phone.
+      name: Other notify actions
+      description: Optional. Only for something not in the list above, one per line, for example notify.mobile_app_my_phone.
       default: []
       selector:
         text:
@@ -121,7 +130,16 @@ variables:
   mode_: !input arm_mode
   days: !input weekdays
   people: !input skip_when_home
-  phones: !input notify_services
+  phone_devices: !input phone_devices
+  typed_phones: !input notify_services
+  phones: >-
+    {% set ns = namespace(out=[]) %}
+    {% for d in (phone_devices if phone_devices is list else [phone_devices]) if d %}
+    {% set n = device_attr(d, 'name') %}
+    {% if n %}{% set ns.out = ns.out + ['notify.mobile_app_' ~ (n | slugify)] %}{% endif %}
+    {% endfor %}
+    {% set extra = typed_phones if typed_phones is list else ([typed_phones] if typed_phones else []) %}
+    {{ (ns.out + extra) | unique | list }}
   warning: !input warning_minutes
   disarm_enabled: !input disarm_enabled
   check_seconds: !input check_seconds

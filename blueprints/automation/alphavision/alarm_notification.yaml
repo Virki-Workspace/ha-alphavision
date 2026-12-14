@@ -78,15 +78,36 @@ blueprint:
       name: Phones
       icon: mdi:cellphone-message
       input:
+        phone_devices:
+          name: Phones
+          description: The phones with the Home Assistant app that get the alarm.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
         notify_services:
-          name: Notify actions of the phones
-          description: One per line, for example notify.mobile_app_my_phone (Developer tools › Actions lists them).
+          name: Other notify actions
+          description: >-
+            Optional. Only for something not in the list above, one per line, for example
+            notify.mobile_app_my_phone (Developer tools › Actions lists them).
+          default: []
           selector:
             text:
               multiple: true
-        escalation_services:
+        escalation_devices:
           name: Extra phones when nobody responds
           description: These only get the "no response" message. Leave empty to send it to the phones above only.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
+        escalation_services:
+          name: Extra notify actions when nobody responds
+          description: Optional. Only for something not in the list above, one per line.
           default: []
           selector:
             text:
@@ -229,8 +250,26 @@ triggers:
          or panic | select('is_state', 'on') | list | count > 0 }}
 
 variables:
-  phones: !input notify_services
-  extra_phones: !input escalation_services
+  phone_devices: !input phone_devices
+  typed_phones: !input notify_services
+  escalation_devices: !input escalation_devices
+  typed_extra: !input escalation_services
+  phones: >-
+    {% set ns = namespace(out=[]) %}
+    {% for d in (phone_devices if phone_devices is list else [phone_devices]) if d %}
+    {% set n = device_attr(d, 'name') %}
+    {% if n %}{% set ns.out = ns.out + ['notify.mobile_app_' ~ (n | slugify)] %}{% endif %}
+    {% endfor %}
+    {% set extra = typed_phones if typed_phones is list else ([typed_phones] if typed_phones else []) %}
+    {{ (ns.out + extra) | unique | list }}
+  extra_phones: >-
+    {% set ns = namespace(out=[]) %}
+    {% for d in (escalation_devices if escalation_devices is list else [escalation_devices]) if d %}
+    {% set n = device_attr(d, 'name') %}
+    {% if n %}{% set ns.out = ns.out + ['notify.mobile_app_' ~ (n | slugify)] %}{% endif %}
+    {% endfor %}
+    {% set extra = typed_extra if typed_extra is list else ([typed_extra] if typed_extra else []) %}
+    {{ (ns.out + extra) | unique | list }}
   disarm_panel: !input disarm_panel
   repeat_minutes: !input repeat_minutes
   no_response_minutes: !input no_response_minutes

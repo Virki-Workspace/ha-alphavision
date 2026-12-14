@@ -80,14 +80,33 @@ blueprint:
       name: Phones
       icon: mdi:cellphone-message
       input:
+        phone_devices:
+          name: Phones
+          description: The phones with the Home Assistant app that get the messages.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
         notify_services:
-          name: Notify actions of the phones
-          description: One per line, for example notify.mobile_app_my_phone.
+          name: Other notify actions
+          description: Optional. Only for something not in the list above, one per line, for example notify.mobile_app_my_phone.
+          default: []
           selector:
             text:
               multiple: true
+        installer_devices:
+          name: Installer's phone
+          description: Optional. Gets sabotage, faults and the connection, not arming and disarming.
+          default: []
+          selector:
+            device:
+              multiple: true
+              filter:
+                - integration: mobile_app
         installer_services:
-          name: Installer
+          name: Installer, other notify actions
           description: >-
             Optional. Notify actions (a phone, or an e-mail notifier) that get sabotage, faults and the connection,
             not arming and disarming.
@@ -241,8 +260,26 @@ triggers:
     id: arming
 
 variables:
-  phones: !input notify_services
-  installer: !input installer_services
+  phone_devices: !input phone_devices
+  typed_phones: !input notify_services
+  installer_devices: !input installer_devices
+  typed_installer: !input installer_services
+  phones: >-
+    {% set ns = namespace(out=[]) %}
+    {% for d in (phone_devices if phone_devices is list else [phone_devices]) if d %}
+    {% set n = device_attr(d, 'name') %}
+    {% if n %}{% set ns.out = ns.out + ['notify.mobile_app_' ~ (n | slugify)] %}{% endif %}
+    {% endfor %}
+    {% set extra = typed_phones if typed_phones is list else ([typed_phones] if typed_phones else []) %}
+    {{ (ns.out + extra) | unique | list }}
+  installer: >-
+    {% set ns = namespace(out=[]) %}
+    {% for d in (installer_devices if installer_devices is list else [installer_devices]) if d %}
+    {% set n = device_attr(d, 'name') %}
+    {% if n %}{% set ns.out = ns.out + ['notify.mobile_app_' ~ (n | slugify)] %}{% endif %}
+    {% endfor %}
+    {% set extra = typed_installer if typed_installer is list else ([typed_installer] if typed_installer else []) %}
+    {{ (ns.out + extra) | unique | list }}
   report_restored: !input report_restored
   connection_minutes: !input connection_minutes
   sounds:
