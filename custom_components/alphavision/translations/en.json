@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Connect to the alarm panel",
-        "description": "Enable the generic interface on the panel first (TCP, basic encryption). Only one connection is possible at a time: close the installer software while Home Assistant is connected.",
-        "data": {
-          "name": "Name",
-          "host": "Host",
-          "port": "Port",
-          "shared_key": "Encryption key",
-          "user_code": "Panel user code (optional, for one-click arm/disarm)"
-        }
-      },
       "reconfigure": {
         "title": "Change address",
         "data": {
@@ -24,6 +13,24 @@
         "description": "The panel no longer accepts the encryption key. Enter the key set in the panel's generic interface.",
         "data": {
           "shared_key": "Encryption key"
+        }
+      },
+      "manual": {
+        "title": "Connect to the alarm panel",
+        "description": "Enable the generic interface on the panel first (TCP, basic encryption). Only one connection is possible at a time: close the installer software while Home Assistant is connected.",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "port": "Port",
+          "shared_key": "Encryption key",
+          "user_code": "Panel user code (optional, for one-click arm/disarm)"
+        }
+      },
+      "pick": {
+        "title": "Alarm panel found",
+        "description": "Choose the panel found on the network, or type the address yourself.",
+        "data": {
+          "panel": "Panel"
         }
       }
     },
@@ -40,7 +47,7 @@
     "step": {
       "init": {
         "title": "Alarm panel options",
-        "description": "Leave the code and key empty to keep the stored values. Fire zone types: zone type numbers (see the zone attributes) that count as fire zones; zones with smoke or fire in their name always count. Section names: only needed when the panel does not give them.",
+        "description": "Leave the code and key empty to keep the stored values. Fire zone types: zone type numbers (see the zone attributes) that count as fire zones; zones with smoke or fire in their name always count. Section names: only needed when the panel does not give them. Outputs: only outputs programmed for mySmartControl/GI in the panel; leave empty when unsure.",
         "data": {
           "user_code": "Panel user code",
           "shared_key": "Encryption key",
@@ -49,7 +56,8 @@
           "home_sections": "Sections armed for Home and Night (comma-separated)",
           "fire_zone_types": "Fire zone types (comma-separated numbers)",
           "enable_bypass": "Show bypass switches (never for fire zones)",
-          "section_names": "Section names, if the panel gives none (for example 1=House, 2=Garage)"
+          "section_names": "Section names, if the panel gives none (for example 1=House, 2=Garage)",
+          "outputs": "Outputs Home Assistant may switch (comma-separated numbers; never a siren output)"
         }
       }
     }
@@ -78,6 +86,39 @@
       },
       "intrusion": {
         "name": "Intrusion alarm"
+      },
+      "fault_mains": {
+        "name": "Mains failure"
+      },
+      "fault_battery": {
+        "name": "Panel battery"
+      },
+      "fault_panel_tamper": {
+        "name": "Panel tamper"
+      },
+      "fault_device_battery": {
+        "name": "Device battery low"
+      },
+      "fault_device_mains": {
+        "name": "Device mains failure"
+      },
+      "fault_device_tamper": {
+        "name": "Device tamper"
+      },
+      "fault_supervision": {
+        "name": "Wireless device missing"
+      },
+      "fault_jamming": {
+        "name": "Radio jamming"
+      },
+      "fault_communication": {
+        "name": "Communication fault"
+      },
+      "fault_smoke_dirty": {
+        "name": "Smoke detector needs cleaning"
+      },
+      "fault_cloud": {
+        "name": "mySmartControl connection lost"
       }
     },
     "sensor": {
@@ -89,6 +130,9 @@
       },
       "device_status": {
         "name": "Device status (raw)"
+      },
+      "panel_clock": {
+        "name": "Panel clock"
       }
     },
     "switch": {
@@ -97,11 +141,17 @@
       },
       "bypass": {
         "name": "Bypass"
+      },
+      "output": {
+        "name": "Output {output}"
       }
     },
     "button": {
       "clear_alarm_memory": {
         "name": "Clear alarm memory"
+      },
+      "sync_clock": {
+        "name": "Set panel clock"
       }
     }
   },
@@ -117,6 +167,13 @@
     "zone_tamper": {
       "title": "{title}: tamper at {zone}",
       "description": "The detector {zone} reports tampering: it has been opened, removed or covered. This notice disappears when the detector is in order again."
+    }
+  },
+  "selector": {
+    "panel": {
+      "options": {
+        "manual": "Type the address myself"
+      }
     }
   }
 }

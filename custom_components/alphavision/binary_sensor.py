@@ -19,10 +19,12 @@
 from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import STATE_OFF, STATE_ON, EntityCategory
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN, SECTION_READY, ZONE_ALARM, ZONE_MASKING, ZONE_TAMPER
 from .coordinator import AlphaVisionCoordinator
+from .events import FAULT_GROUPS
 from .entity import AlphaVisionEntity, AlphaVisionZoneEntity
 from .zones import is_fire_zone, zone_device_class
 
@@ -38,6 +40,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         entities.append(AlphaVisionReadySensor(coordinator, sec))
     entities.append(AlphaVisionFireSensor(coordinator))
     entities.append(AlphaVisionIntrusionSensor(coordinator))
+    entities += [AlphaVisionFaultSensor(coordinator, group) for group in FAULT_GROUPS]
     async_add_entities(entities)
 
 
@@ -149,3 +152,49 @@ class AlphaVisionIntrusionSensor(AlphaVisionEntity, BinarySensorEntity):
     @property
     def extra_state_attributes(self):
         return {"sections": sorted((self.coordinator.data or {}).get("intrusion_sections", set()))}
+
+
+FAULT_DEVICE_CLASS = {
+    "mains": BinarySensorDeviceClass.PROBLEM,
+    "battery": BinarySensorDeviceClass.BATTERY,
+    "panel_tamper": BinarySensorDeviceClass.TAMPER,
+    "device_battery": BinarySensorDeviceClass.BATTERY,
+    "device_tamper": BinarySensorDeviceClass.TAMPER,
+}
+# Shown with the main entities; the rest are diagnostic.
+FAULT_MAIN = {"mains", "battery", "panel_tamper"}
+
+
+class AlphaVisionFaultSensor(AlphaVisionEntity, BinarySensorEntity, RestoreEntity):
+    """A fault reported by panel events, such as mains failure or a low battery.
+
+    The panel reports these only when they start or end, so the state is unknown
+    until the first such event. After a restart the last known state comes back.
+    """
+
+    def __init__(self, coordinator: AlphaVisionCoordinator, group: str) -> None:
+        super().__init__(coordinator, f"fault_{group}")
+        self._group = group
+        self._attr_translation_key = f"fault_{group}"
+        self._attr_device_class = FAULT_DEVICE_CLASS.get(group, BinarySensorDeviceClass.PROBLEM)
+        if group not in FAULT_MAIN:
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last is not None and last.state in (STATE_ON, STATE_OFF):
+            items = list(last.attributes.get("items") or [])
+            if last.state == STATE_ON and not items:
+                items = [self._group]
+            self.coordinator.restore_fault(self._group, items if last.state == STATE_ON else [])
+
+    @property
+    def is_on(self) -> bool | None:
+        if self._group not in self.coordinator.faults_known:
+            return None
+        return bool(self.coordinator.faults.get(self._group))
+
+    @property
+    def extra_state_attributes(self):
+        return {"items": sorted(self.coordinator.faults.get(self._group, set()))}

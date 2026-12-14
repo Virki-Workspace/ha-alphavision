@@ -13,10 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-"""Clear the panel's alarm memory (experimental: payload not yet confirmed)."""
+"""Buttons: clear the alarm memory (experimental) and set the panel clock."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_USER_CODE, DOMAIN
@@ -25,7 +26,8 @@ from .entity import AlphaVisionEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    async_add_entities([AlphaVisionClearAlarmMemoryButton(hass.data[DOMAIN][entry.entry_id])])
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities([AlphaVisionClearAlarmMemoryButton(coordinator), AlphaVisionSyncClockButton(coordinator)])
 
 
 class AlphaVisionClearAlarmMemoryButton(AlphaVisionEntity, ButtonEntity):
@@ -48,3 +50,20 @@ class AlphaVisionClearAlarmMemoryButton(AlphaVisionEntity, ButtonEntity):
         await self.coordinator.async_request_refresh()
         if not ok:
             raise HomeAssistantError("The panel did not confirm clearing the alarm memory")
+
+
+class AlphaVisionSyncClockButton(AlphaVisionEntity, ButtonEntity):
+    """Set the panel clock to Home Assistant's local time. Never done automatically."""
+
+    _attr_translation_key = "sync_clock"
+    _attr_entity_category = EntityCategory.CONFIG
+    # Off until the panel's clock answer has been confirmed on a real panel.
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
+        super().__init__(coordinator, "sync_clock")
+
+    async def async_press(self) -> None:
+        reason = await self.coordinator.async_sync_clock()
+        if reason:
+            raise HomeAssistantError(f"Panel clock not set: {reason}")

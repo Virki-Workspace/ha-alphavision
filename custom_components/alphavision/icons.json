@@ -20,6 +20,27 @@
       },
       "intrusion": {
         "default": "mdi:alarm-light"
+      },
+      "fault_mains": {
+        "default": "mdi:power-plug-off"
+      },
+      "fault_device_mains": {
+        "default": "mdi:power-plug-off-outline"
+      },
+      "fault_supervision": {
+        "default": "mdi:access-point-remove"
+      },
+      "fault_jamming": {
+        "default": "mdi:radio-tower"
+      },
+      "fault_communication": {
+        "default": "mdi:lan-disconnect"
+      },
+      "fault_smoke_dirty": {
+        "default": "mdi:smoke-detector-alert"
+      },
+      "fault_cloud": {
+        "default": "mdi:cloud-off-outline"
       }
     },
     "sensor": {
@@ -31,6 +52,9 @@
       },
       "device_status": {
         "default": "mdi:chip"
+      },
+      "panel_clock": {
+        "default": "mdi:clock-outline"
       }
     },
     "switch": {
@@ -42,11 +66,17 @@
         "state": {
           "on": "mdi:shield-off"
         }
+      },
+      "output": {
+        "default": "mdi:electric-switch"
       }
     },
     "button": {
       "clear_alarm_memory": {
         "default": "mdi:bell-cancel"
+      },
+      "sync_clock": {
+        "default": "mdi:clock-edit-outline"
       }
     }
   }

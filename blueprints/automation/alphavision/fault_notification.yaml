@@ -1,0 +1,335 @@
+blueprint:
+  name: AlphaVision – faults and sabotage on your phone
+  author: Virki-Workspace
+  description: >-
+    Sends a push notification when a detector is tampered with (sabotage), when a
+    fault sensor reports a problem (for example a low battery or mains failure),
+    when the connection with the panel is lost, and optionally when a section is
+    armed or disarmed. Each kind has its own sound. Sabotage, faults and the
+    connection can also go to the installer. When the problem is over, a short
+    message says so.
+
+    These are not alarms: they sound through silent mode only if you give that
+    kind the iPhone interruption level "critical". For alarms use the blueprint
+    "AlphaVision – alarm on your phone".
+  domain: automation
+  homeassistant:
+    min_version: "2025.4.0"
+  source_url: https://github.com/Virki-Workspace/ha-alphavision/blob/main/blueprints/automation/alphavision/fault_notification.yaml
+  input:
+    sources:
+      name: What to report
+      icon: mdi:alert-circle
+      input:
+        tamper_sensors:
+          name: Sabotage
+          description: The tamper sensors of the detectors.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                  device_class: tamper
+        fault_sensors:
+          name: Faults
+          description: >-
+            Sensors that are on when something is wrong: low battery, mains failure, a problem. Choose the panel's
+            fault sensors here (mains failure, panel battery, device battery low, communication fault and so on);
+            any other sensor can be used too.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: binary_sensor
+                  device_class: battery
+                - domain: binary_sensor
+                  device_class: power
+                - domain: binary_sensor
+                  device_class: problem
+        connection_entity:
+          name: Connection with the panel
+          description: Any entity of the panel, usually "Whole system". When it is unavailable for the time below, the connection is reported lost.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - integration: alphavision
+        connection_minutes:
+          name: Connection lost after
+          default: 3
+          selector:
+            number: {min: 1, max: 60, unit_of_measurement: min}
+        arm_panels:
+          name: Armed and disarmed
+          description: Optional. Sections or the whole system to report when they are armed or disarmed.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: alarm_control_panel
+                  integration: alphavision
+        report_restored:
+          name: Report when it is over
+          default: true
+          selector: {boolean: {}}
+    recipients:
+      name: Phones
+      icon: mdi:cellphone-message
+      input:
+        notify_services:
+          name: Notify actions of the phones
+          description: One per line, for example notify.mobile_app_my_phone.
+          selector:
+            text:
+              multiple: true
+        installer_services:
+          name: Installer
+          description: >-
+            Optional. Notify actions (a phone, or an e-mail notifier) that get sabotage, faults and the connection,
+            not arming and disarming.
+          default: []
+          selector:
+            text:
+              multiple: true
+    sounds:
+      name: Sounds per kind
+      icon: mdi:volume-high
+      collapsed: true
+      input:
+        sound_sabotage:
+          name: iPhone sound, sabotage
+          default: default
+          selector: {text: {}}
+        sound_fault:
+          name: iPhone sound, fault
+          default: default
+          selector: {text: {}}
+        sound_connection:
+          name: iPhone sound, connection
+          default: default
+          selector: {text: {}}
+        sound_arming:
+          name: iPhone sound, armed and disarmed
+          default: default
+          selector: {text: {}}
+        level_sabotage:
+          name: iPhone level, sabotage
+          description: critical sounds through silent mode and Do Not Disturb; time-sensitive breaks through focus; active is a normal notification.
+          default: time-sensitive
+          selector:
+            select:
+              options: [critical, time-sensitive, active, passive]
+        level_fault:
+          name: iPhone level, fault
+          default: time-sensitive
+          selector:
+            select:
+              options: [critical, time-sensitive, active, passive]
+        level_connection:
+          name: iPhone level, connection
+          default: time-sensitive
+          selector:
+            select:
+              options: [critical, time-sensitive, active, passive]
+        channel_sabotage:
+          name: Android channel, sabotage
+          description: Each name is its own channel; choose its sound in the phone's settings for the Home Assistant app.
+          default: "AlphaVision sabotage"
+          selector: {text: {}}
+        channel_fault:
+          name: Android channel, fault
+          default: "AlphaVision fault"
+          selector: {text: {}}
+        channel_connection:
+          name: Android channel, connection
+          default: "AlphaVision connection"
+          selector: {text: {}}
+        channel_arming:
+          name: Android channel, armed and disarmed
+          default: "AlphaVision arming"
+          selector: {text: {}}
+    texts:
+      name: Texts
+      icon: mdi:translate
+      collapsed: true
+      input:
+        title_sabotage:
+          name: Title, sabotage
+          default: "SABOTAGE"
+          selector: {text: {}}
+        title_fault:
+          name: Title, fault
+          default: "FAULT"
+          selector: {text: {}}
+        title_connection:
+          name: Title, connection
+          default: "ALARM PANEL"
+          selector: {text: {}}
+        title_arming:
+          name: Title, armed and disarmed
+          default: "ALARM PANEL"
+          selector: {text: {}}
+        text_connection_lost:
+          name: Connection lost
+          default: "No connection with the alarm panel."
+          selector: {text: {}}
+        text_connection_back:
+          name: Connection back
+          default: "Connection with the alarm panel restored."
+          selector: {text: {}}
+        text_over:
+          name: Over
+          description: Put before the name when a sabotage or fault is over.
+          default: "In order again:"
+          selector: {text: {}}
+        text_armed:
+          name: Armed
+          default: "Armed:"
+          selector: {text: {}}
+        text_disarmed:
+          name: Disarmed
+          default: "Disarmed:"
+          selector: {text: {}}
+
+mode: parallel
+max: 50
+
+triggers:
+  - trigger: state
+    entity_id: !input tamper_sensors
+    # Also from unknown: the panel's fault sensors are unknown until the first event.
+    # Not from unavailable, so a restart or reload does not report it again.
+    not_from: ["on", unavailable]
+    to: "on"
+    id: sabotage_on
+  - trigger: state
+    entity_id: !input tamper_sensors
+    from: "on"
+    to: "off"
+    id: sabotage_off
+  - trigger: state
+    entity_id: !input fault_sensors
+    # Also from unknown: the panel's fault sensors are unknown until the first event.
+    # Not from unavailable, so a restart or reload does not report it again.
+    not_from: ["on", unavailable]
+    to: "on"
+    id: fault_on
+  - trigger: state
+    entity_id: !input fault_sensors
+    from: "on"
+    to: "off"
+    id: fault_off
+  - trigger: state
+    entity_id: !input connection_entity
+    to: unavailable
+    for:
+      minutes: !input connection_minutes
+    id: connection_lost
+  - trigger: state
+    entity_id: !input connection_entity
+    from: unavailable
+    not_to: [unavailable, unknown]
+    id: connection_back
+  - trigger: state
+    entity_id: !input arm_panels
+    not_from: [unavailable, unknown]
+    to: [armed_away, armed_home, armed_night, armed_vacation, armed_custom_bypass, disarmed]
+    id: arming
+
+variables:
+  phones: !input notify_services
+  installer: !input installer_services
+  report_restored: !input report_restored
+  connection_minutes: !input connection_minutes
+  sounds:
+    sabotage: !input sound_sabotage
+    fault: !input sound_fault
+    connection: !input sound_connection
+    arming: !input sound_arming
+  levels:
+    sabotage: !input level_sabotage
+    fault: !input level_fault
+    connection: !input level_connection
+    arming: active
+  channels:
+    sabotage: !input channel_sabotage
+    fault: !input channel_fault
+    connection: !input channel_connection
+    arming: !input channel_arming
+  titles:
+    sabotage: !input title_sabotage
+    fault: !input title_fault
+    connection: !input title_connection
+    arming: !input title_arming
+  text_connection_lost: !input text_connection_lost
+  text_connection_back: !input text_connection_back
+  text_over: !input text_over
+  text_armed: !input text_armed
+  text_disarmed: !input text_disarmed
+  kind: "{{ trigger.id.split('_')[0] }}"
+  restored: "{{ trigger.id in ['sabotage_off', 'fault_off', 'connection_back'] }}"
+  name: "{{ trigger.to_state.name if trigger.to_state is not none else '' }}"
+  key: "{{ this.entity_id | replace('automation.', '') }}"
+  tag: "alphavision_{{ kind }}_{{ trigger.entity_id | replace('.', '_') }}_{{ key }}"
+  message: ""  # set below
+  # "connection back" only after a loss that was reported
+  was_reported: >-
+    {{ trigger.id != 'connection_back'
+       or (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds()
+          >= connection_minutes * 60 }}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ restored and not report_restored }}"
+    then:
+      - stop: Not reporting restores
+  - if:
+      - condition: template
+        value_template: "{{ not was_reported }}"
+    then:
+      - stop: Short interruption, not reported
+  - choose:
+      - conditions: "{{ trigger.id == 'connection_lost' }}"
+        sequence:
+          - variables:
+              message: "{{ text_connection_lost }}"
+      - conditions: "{{ trigger.id == 'connection_back' }}"
+        sequence:
+          - variables:
+              message: "{{ text_connection_back }}"
+      - conditions: "{{ trigger.id == 'arming' }}"
+        sequence:
+          - variables:
+              message: "{{ (text_disarmed if trigger.to_state.state == 'disarmed' else text_armed) }} {{ name }}"
+      - conditions: "{{ restored }}"
+        sequence:
+          - variables:
+              message: "{{ text_over }} {{ name }}"
+    default:
+      - variables:
+          message: "{{ name }}"
+  - variables:
+      recipients: "{{ phones if kind == 'arming' else (phones + installer) | unique | list }}"
+  - repeat:
+      for_each: "{{ recipients }}"
+      sequence:
+        - action: "{{ repeat.item }}"
+          continue_on_error: true
+          data:
+            title: "{{ titles[kind] }}"
+            message: "{{ message }}"
+            data:
+              tag: "{{ tag }}"
+              push:
+                interruption-level: "{{ 'active' if restored else levels[kind] }}"
+                sound:
+                  name: "{{ sounds[kind] }}"
+                  critical: "{{ 1 if levels[kind] == 'critical' and not restored else 0 }}"
+                  volume: 1.0
+              channel: "{{ channels[kind] }}"
+              importance: "{{ 'default' if restored or kind == 'arming' else 'high' }}"

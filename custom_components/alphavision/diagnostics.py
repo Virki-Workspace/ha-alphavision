@@ -21,7 +21,7 @@ from homeassistant.const import CONF_HOST
 
 from .const import CONF_SHARED_KEY, CONF_USER_CODE, DOMAIN
 
-REDACT = {CONF_HOST, CONF_SHARED_KEY, CONF_USER_CODE, "user_name"}
+REDACT = {CONF_HOST, CONF_SHARED_KEY, CONF_USER_CODE, "user_name", "mac", "serial_number", "device_id"}
 
 
 async def async_get_config_entry_diagnostics(hass, entry):
@@ -40,4 +40,25 @@ async def async_get_config_entry_diagnostics(hass, entry):
         "intrusion_sections": sorted(data.get("intrusion_sections", set())),
         "last_event": async_redact_data(dict(coordinator.last_event or {}), REDACT),
         "walk_test": {"active": coordinator.walk_test_active, "seen": coordinator.walk_test_seen},
+        "equipment": async_redact_data(dict(coordinator.equipment), REDACT),
+        "panel_time": coordinator.panel_time.isoformat() if coordinator.panel_time else None,
+        "outputs": coordinator.outputs,
+        "faults": {g: sorted(i) for g, i in coordinator.faults.items()},
+        "faults_known": sorted(coordinator.faults_known),
+        # Raw answers, to confirm their layout. The equipment answer is cut before
+        # the device id, which holds the serial number and MAC address.
+        "raw": _raw(coordinator),
     }
+
+
+def _raw(coordinator) -> dict:
+    """Raw answers; the equipment answer cut before the device id (serial number, MAC)."""
+    raw = dict(coordinator.raw)
+    hexed = raw.get("equipment")
+    if hexed:
+        data = bytes.fromhex(hexed)
+        keep = 20  # message version and software version only, when the layout is not understood
+        if coordinator.equipment.get("name") is not None and len(data) > 19:
+            keep = 20 + data[19] + 6  # name and the maximum numbers, not the device id
+        raw["equipment"] = data[:keep].hex()
+    return raw

@@ -24,8 +24,18 @@ pero todavía no se ha probado (vea [COMPATIBILITY.md](COMPATIBILITY.md)).
   [examples/automations.yaml](examples/automations.yaml)).
 - **Lista para armar** por sección, **en vivo** (evento `alphavision_event`), **prueba de paseo** con aviso por zona
   (`alphavision_walk_test`, sin enviar nada a la central), **quién** armó o desarmó.
-- **Alarma en el móvil:** un blueprint para una notificación crítica con sonido y dos botones (desarmar con código,
-  silencio 15 min); vea [Alarm on your phone](README.md#alarm-on-your-phone) (inglés).
+- **Alarma en el móvil:** un blueprint para una notificación crítica con sonido y los botones «Me encargo»,
+  «No puedo» y «Llamar al 112», desarmar con código, un aviso si nadie responde y un sonido propio por tipo de
+  alarma. Un segundo blueprint avisa de sabotaje, averías y la conexión con la central, también al instalador. Ver
+  [Alarm on your phone](README.md#alarm-on-your-phone) (inglés).
+- **Averías:** sensores de fallo de red, batería y sabotaje de la central, detector o sirena con batería baja o
+  sabotaje, dispositivo inalámbrico sin señal, interferencia de radio, fallos de comunicación, detector de humo sucio
+  y la conexión con mySmartControl. Desconocido hasta el primer aviso; tras un reinicio se mantiene el último estado.
+- **Datos de la central:** firmware, modelo, número de serie y dirección MAC en la página del dispositivo, el reloj de
+  la central como sensor y un botón *Poner en hora la central* (solo al pulsarlo). Al añadirla, la central se busca en
+  la red. **Salidas** (desactivadas por defecto, experimental): solo las que usted indique, nunca una salida de sirena.
+- **Con horario:** un blueprint que arma y desarma a horas fijas, con aviso previo; desarma solo si está armado,
+  nunca durante una alarma. El programador horario de la central no es accesible por esta interfaz.
 - **Opcional:** pedir código al armar y/o desarmar (por separado; desactivado por defecto), anulación de zonas
   (desactivada por defecto, nunca para zonas de incendio), borrar memoria de alarma (experimental).
 - **Avisos** cuando la central está ocupada o no accesible; **teclado virtual** en

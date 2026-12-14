@@ -25,8 +25,19 @@ nutzt dieselbe Schnittstelle und sollte ebenfalls funktionieren, ist aber noch n
   [examples/automations.yaml](examples/automations.yaml)).
 - **Bereit zum Scharfschalten** pro Bereich, **live** (Ereignis `alphavision_event`), **Gehtest** mit Meldung pro
   Zone (`alphavision_walk_test`, sendet nichts an die Zentrale), **wer** zuletzt geschaltet hat.
-- **Alarm aufs Handy:** ein Blueprint für eine kritische Push-Mitteilung mit Ton und zwei Tasten (Unscharf mit Code,
-  15 Min. Ruhe); siehe [Alarm on your phone](README.md#alarm-on-your-phone) (Englisch).
+- **Alarm aufs Handy:** ein Blueprint für eine kritische Push-Mitteilung mit Ton und den Tasten „Ich kümmere mich“,
+  „Kann nicht“ und „112 anrufen“, Unscharf mit Code, einer Meldung, wenn niemand reagiert, und eigenem Ton pro
+  Alarmart. Ein zweiter Blueprint meldet Sabotage, Störungen und die Verbindung zur Zentrale, auch an den Errichter.
+  Siehe [Alarm on your phone](README.md#alarm-on-your-phone) (Englisch).
+- **Störungen:** Sensoren für Netzausfall, Akku und Sabotage der Zentrale, Melder oder Sirene mit schwacher Batterie
+  oder Sabotage, fehlende Funkgeräte, Funkstörung, Kommunikationsstörungen, verschmutzte Rauchmelder und die
+  Verbindung zu mySmartControl. Unbekannt bis zur ersten Meldung; nach einem Neustart bleibt der letzte Zustand.
+- **Daten der Zentrale:** Firmware, Modell, Seriennummer und MAC-Adresse auf der Geräteseite, die Uhr der Zentrale als
+  Sensor und eine Taste *Uhr der Zentrale stellen* (nur auf Knopfdruck). Beim Hinzufügen wird die Zentrale im Netzwerk
+  gesucht. **Ausgänge** (standardmäßig aus, experimentell): nur selbst genannte, nie ein Sirenenausgang.
+- **Nach Zeitplan:** ein Blueprint, der zu festen Zeiten scharf- und unscharfschaltet, mit Warnung vorab;
+  unscharf nur wenn scharf, nie während eines Alarms. Die Zeitschaltuhr der Zentrale ist über diese Schnittstelle
+  nicht erreichbar.
 - **Optional:** Code beim Scharf- und/oder Unscharfschalten abfragen (getrennt; standardmäßig aus), Zonen sperren
   (standardmäßig aus, nie für Brandzonen), Alarmspeicher löschen (experimentell).
 - **Hinweise**, wenn die Zentrale belegt oder nicht erreichbar ist; **virtuelles Bedienteil** in

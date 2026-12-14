@@ -1,10 +1,30 @@
 """Test fixtures: a fake panel instead of a network connection."""
+from unittest.mock import patch
+
 import pytest
+
+import custom_components.alphavision.config_flow  # noqa: F401  (patch target for every test)
 
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     yield
+
+
+@pytest.fixture(autouse=True)
+def no_network_search():
+    """No UDP broadcast in tests unless a test sets its own answer."""
+    with patch("custom_components.alphavision.discovery.async_discover", return_value=[]) as mock, patch(
+        "custom_components.alphavision.config_flow.async_discover", mock
+    ):
+        yield mock
+
+
+def equipment_answer(version="5.08", name="AlphaVision ML", device_id="A12345678-943190000001"):
+    """Equipment information (0x0143), message version 3 as on the UNii."""
+    head = bytes([0x00, 0x03]) + version.encode().ljust(17)
+    body = bytes([len(name)]) + name.encode() + b"\x00\xc8\x10\x08\x00\x64"
+    return head + body + bytes([len(device_id)]) + device_id.encode()
 
 
 def section_records(*names):
@@ -27,6 +47,11 @@ class FakeClient:
         self.zones = bytearray(3 + 2 * 3)
         self.sent = []
         self.section_names_raw = section_records("HUIS", "GARAGE")
+        self.equipment = equipment_answer()
+        # Clock answer: one byte, then year, month, day, hour, minute, second.
+        self.clock = bytes([0x00, 26, 12, 13, 21, 15, 0])
+        self.output_states = bytes(8)
+        self.output_supported = True
 
     async def connect(self):
         self._connected = True
@@ -82,4 +107,25 @@ class FakeClient:
         return 1
 
     async def unbypass_input(self, i, code):
+        return 1
+
+    async def get_equipment_information(self):
+        return self.equipment
+
+    async def get_date_time(self):
+        return self.clock
+
+    async def set_date_time(self, data):
+        self.sent.append(("clock", data))
+        self.clock = data
+        return b"\x01"
+
+    async def get_output_status(self):
+        return self.output_states if self.output_supported else None
+
+    async def set_output(self, output, on, code):
+        self.sent.append(("output", output, on, code))
+        states = bytearray(self.output_states)
+        states[output - 1] = 1 if on else 0
+        self.output_states = bytes(states)
         return 1

@@ -26,13 +26,16 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import AlphaVisionClient
+from .events import event_type, fault_change
+from .panelinfo import build_time, find_time, parse_equipment, parse_outputs
 from .const import (
     AUTH_FAILURE_LIMIT,
+    CONF_OUTPUTS,
     CONF_SECTION_NAMES,
     DOMAIN,
     EVENT_ENTRY_DELAY_IDS,
@@ -96,6 +99,9 @@ def parse_name_option(value: str | None) -> dict[int, str]:
 POLL_INTERVAL = timedelta(seconds=30)  # full poll; also keeps the connection alive
 LISTEN_INTERVAL = 1.0  # seconds between reads of what the panel pushed
 ZONE_REFRESH = 2.0  # ask for zone status this often when the panel pushes nothing
+CLOCK_INTERVAL = timedelta(hours=1)  # read the panel clock this often
+CLOCK_TRUST = timedelta(days=1)  # set the clock only if it reads within this of HA time
+CLOCK_CHECK = timedelta(minutes=2)  # after setting, it must read within this
 
 
 class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -129,6 +135,17 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.walk_test_active = False
         self.walk_test_seen: dict[int, str] = {}
         self.walk_test_last: str | None = None
+        # Faults from events: group -> active items. A group is "known" once an
+        # event for it arrived or its state was restored after a restart.
+        self.faults: dict[str, set[str]] = {}
+        self.faults_known: set[str] = set()
+        # Panel information (read only) and the raw answers, for diagnostics.
+        self.equipment: dict[str, Any] = {}
+        self.raw: dict[str, str | None] = {}
+        self.panel_time = None
+        self.clock_read_at = None
+        self.outputs: dict[int, bool] = {}
+        self._outputs_supported = True
         self.device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             manufacturer=MANUFACTURER,
@@ -150,10 +167,106 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self.section_names_raw = await self.client.get_section_arrangement()
                 except Exception as err:  # noqa: BLE001
                     _LOGGER.debug("Section names not read: %s", err)
+                await self._read_panel_info()
+                await self._read_outputs()  # once, for the raw answer in the diagnostics
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Zone arrangement download failed (non-fatal): %s", err)
         finally:
             await self.client.disconnect()
+
+    async def _read_panel_info(self) -> None:
+        """Equipment information and the panel clock; read only, never fatal."""
+        try:
+            raw = await self.client.get_equipment_information()
+            self.raw["equipment"] = raw.hex() if raw else None
+            self.equipment = parse_equipment(raw)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Equipment information not read: %s", err)
+        info = self.equipment
+        if info.get("software_version"):
+            self.device_info["sw_version"] = info["software_version"]
+        if info.get("name"):
+            self.device_info["model"] = info["name"]
+        if info.get("serial_number"):
+            self.device_info["serial_number"] = info["serial_number"]
+        if info.get("mac"):
+            self.device_info["connections"] = {(CONNECTION_NETWORK_MAC, info["mac"])}
+        await self._read_clock()
+
+    async def _read_clock(self) -> bytes | None:
+        try:
+            raw = await self.client.get_date_time()
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Panel clock not read: %s", err)
+            return None
+        self.raw["clock"] = raw.hex() if raw else None
+        self.clock_read_at = dt_util.utcnow()
+        found = find_time(raw)
+        self.panel_time = (
+            found[2].replace(tzinfo=dt_util.get_default_time_zone()) if found else None
+        )
+        return raw
+
+    async def _read_outputs(self) -> None:
+        if not self._outputs_supported:
+            return
+        try:
+            raw = await self.client.get_output_status()
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Output status not read: %s", err)
+            raw = None
+        if raw is None:
+            # No answer: stop asking, so the poll is not slowed down.
+            self._outputs_supported = False
+            return
+        self.raw["outputs"] = raw.hex()
+        self.outputs = parse_outputs(raw)
+
+    async def async_sync_clock(self) -> str | None:
+        """Set the panel clock to Home Assistant's local time. Only on request.
+
+        Refused unless the clock answer reads as a time within a day of Home
+        Assistant's (so its layout is understood), and checked by reading it back.
+        Returns None when done, else the reason.
+        """
+        async with self.operation_lock:
+            if not await self.client.connect():
+                return "the alarm panel cannot be reached"
+            raw = await self._read_clock()
+            if raw is None:
+                return "the panel did not give its clock"
+            if self.panel_time is None or abs(self.panel_time - dt_util.now()) > CLOCK_TRUST:
+                return "the panel clock answer is not understood, so nothing was written"
+            payload = build_time(raw, dt_util.now().replace(tzinfo=None))
+            if payload is None:
+                return "the panel clock answer is not understood, so nothing was written"
+            answer = await self.client.set_date_time(payload)
+            self.raw["clock_write_answer"] = answer.hex() if answer else None
+            self.raw["clock_before_write"] = raw.hex()
+            await self._read_clock()
+        self.async_update_listeners()
+        if answer is None:
+            return "the panel did not confirm the new time"
+        if self.panel_time is None or abs(self.panel_time - dt_util.now()) > CLOCK_CHECK:
+            return "the panel clock does not show the new time; check it on the keypad"
+        return None
+
+    async def async_set_output(self, output: int, on: bool, code: str) -> int | None:
+        async with self.operation_lock:
+            if not await self.client.connect():
+                return None
+            result = await self.client.set_output(output, on, code)
+            if result == 1:
+                self.outputs[output] = on
+            await self._read_outputs()
+        self.async_update_listeners()
+        return result
+
+    def restore_fault(self, group: str, items: list[str]) -> None:
+        """State of a fault group from before a restart, until a new event arrives."""
+        if group not in self.faults_known:
+            self.faults_known.add(group)
+            self.faults[group] = set(items)
 
     def resolve_section_names(self) -> None:
         """After the first poll, when the programmed sections are known."""
@@ -254,6 +367,20 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         while self.client.events:
             event = self.client.events.pop(0)
             changed = True
+            event["type"], event["category"] = event_type(event["id"])
+            fault = fault_change(event)
+            if fault:
+                group, item, active = fault
+                self.faults_known.add(group)
+                items = self.faults.setdefault(group, set())
+                if active:
+                    items.add(item)
+                elif item in items:
+                    items.discard(item)
+                elif len(items) <= 1 or not (event.get("zone_name") or event.get("device_name")):
+                    # The restore names the device differently, or not at all: with one
+                    # open fault in the group (or no name), the group is in order.
+                    items.clear()
             self.last_event = event
             secs = set(event.get("sections") or [])
             if event["id"] in EVENT_EXIT_DELAY_IDS:
@@ -346,6 +473,10 @@ class AlphaVisionCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     if sec != 0xFF and state != SECTION_NOT_PROGRAMMED:
                         data["sections"][sec] = state
                 client.last_zone_status = input_resp["data"]
+                if self.clock_read_at is None or dt_util.utcnow() - self.clock_read_at >= CLOCK_INTERVAL:
+                    await self._read_clock()
+                if self.config_entry.options.get(CONF_OUTPUTS, "").strip():
+                    await self._read_outputs()
                 if self.data is None or "device_status" not in self.data:
                     await client.get_device_status()  # read only; layout still to map
                 elif self.data:

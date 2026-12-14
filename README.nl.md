@@ -30,8 +30,21 @@ moeten werken, maar is nog niet getest (zie [COMPATIBILITY.md](COMPATIBILITY.md)
   (`alphavision_walk_test`), bijvoorbeeld om de zonenaam te laten uitspreken. Stuurt niets naar de centrale, dus
   geen sirene.
 - **Alarm op je telefoon:** een blueprint voor een kritiek pushbericht met geluid, ook bij stil of Niet storen, met
-  twee knoppen: **Alarm uitschakelen (code)** en **15 min stil (sirene gaat door)**. Zie
-  [Alarm on your phone](README.md#alarm-on-your-phone) (Engels).
+  de knoppen **Ik pak het op**, **Kan niet** en **Bel 112**, uitschakelen met code, een bericht als niemand reageert
+  en een eigen geluid per soort alarm. Een tweede blueprint meldt sabotage, storingen en de verbinding met de
+  centrale, ook aan de installateur. Zie [Alarm on your phone](README.md#alarm-on-your-phone) (Engels).
+- **Storingen:** sensoren voor 230V-uitval, accu en sabotage van de centrale, een melder of sirene met lege batterij
+  of sabotage, een draadloos apparaat dat niet meer gezien wordt, radiostoring, communicatiestoringen, een rookmelder
+  die schoon moet en de verbinding met mySmartControl. Onbekend tot de eerste melding; na een herstart blijft de laatste
+  stand staan.
+- **Gegevens van de centrale:** firmware, model, serienummer en MAC-adres op de apparaatpagina, de klok van de centrale
+  als sensor en een knop *Klok centrale gelijkzetten* (alleen als je erop drukt).
+- **Vindt de centrale:** bij het toevoegen zoekt de integratie de centrale op het netwerk en vult adres en poort in.
+- **Op schema:** een blueprint die op vaste tijden in- en uitschakelt, met een waarschuwing vooraf; uitschakelen
+  alleen als het alarm aan staat, nooit tijdens een alarm. De schakelklok van de centrale zelf is via deze koppeling
+  niet te lezen of te wijzigen.
+- **Uitgangen** (standaard uit, experimenteel): alleen uitgangen die je zelf noemt en die in de centrale voor
+  mySmartControl/GI zijn ingesteld; nooit een sirene-uitgang.
 - **Wie het deed:** de alarmpanelen tonen wie het laatst in- of uitschakelde.
 - **Optioneel:** code vragen bij inschakelen en/of uitschakelen (apart; standaard uit), overbruggen (standaard uit,
   nooit voor brandzones), alarmgeheugen wissen (experimenteel).

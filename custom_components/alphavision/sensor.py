@@ -16,7 +16,7 @@
 """Last panel event (live only) and walk test progress."""
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory
 
 from .const import DOMAIN
@@ -27,7 +27,7 @@ from .entity import AlphaVisionEntity
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [AlphaVisionLastEventSensor(coordinator), AlphaVisionWalkTestSensor(coordinator), AlphaVisionDeviceStatusSensor(coordinator)]
+        [AlphaVisionLastEventSensor(coordinator), AlphaVisionWalkTestSensor(coordinator), AlphaVisionDeviceStatusSensor(coordinator), AlphaVisionClockSensor(coordinator)]
     )
 
 
@@ -96,3 +96,25 @@ class AlphaVisionDeviceStatusSensor(AlphaVisionEntity, SensorEntity):
     def extra_state_attributes(self):
         raw = (self.coordinator.data or {}).get("device_status")
         return {"raw": raw.hex() if raw else None}
+
+
+class AlphaVisionClockSensor(AlphaVisionEntity, SensorEntity):
+    """The panel's own clock, read every hour; the difference with Home Assistant as attribute."""
+
+    _attr_translation_key = "panel_clock"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: AlphaVisionCoordinator) -> None:
+        super().__init__(coordinator, "panel_clock")
+
+    @property
+    def native_value(self):
+        return self.coordinator.panel_time
+
+    @property
+    def extra_state_attributes(self):
+        panel, read_at = self.coordinator.panel_time, self.coordinator.clock_read_at
+        if panel is None or read_at is None:
+            return {"difference_seconds": None}
+        return {"difference_seconds": round((panel - read_at).total_seconds())}

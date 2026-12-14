@@ -519,3 +519,39 @@ class AlphaVisionClient:
                 return None
             self.last_device_status = resp["data"]
             return resp["data"]
+
+    # --- equipment information, clock and outputs ----------------------------
+
+    async def _request_raw(self, cmd_req: int, cmd_resp: int, data: bytes = b"") -> Optional[bytes]:
+        """Send one request and return the raw answer data, or None."""
+        async with self._transaction_lock:
+            if not await self._send_command(cmd_req, data):
+                return None
+            resp = await self._recv_response(expected_cmd=cmd_resp, timeout=3)
+        return resp["data"] if resp else None
+
+    async def get_equipment_information(self) -> Optional[bytes]:
+        """RequestEquipmentInformation (0x0142), read only."""
+        return await self._request_raw(0x0142, 0x0143)
+
+    async def get_date_time(self) -> Optional[bytes]:
+        """RequestDateTime (0x0144), read only. Answer layout to confirm on a panel."""
+        return await self._request_raw(0x0144, 0x0145)
+
+    async def set_date_time(self, data: bytes) -> Optional[bytes]:
+        """WriteDateTime (0x0146) with a payload built from the clock answer."""
+        return await self._request_raw(0x0146, 0x0147, data)
+
+    async def get_output_status(self) -> Optional[bytes]:
+        """RequestOutputStatus (0x011E), read only. Answer layout to confirm on a panel."""
+        return await self._request_raw(0x011E, 0x011F)
+
+    async def set_output(self, output: int, on: bool, user_code: str) -> Optional[int]:
+        """SetOutput (0x011C). Experimental: payload as for bypass (00 + code + number + state).
+
+        The panel only switches outputs set to "mySmartControl/GI" in its programming.
+        Returns the last byte of the answer (1 = OK) or None.
+        """
+        payload = bytes([0x00]) + self._bcd_encode(user_code) + bytes([output, 0x01 if on else 0x00])
+        data = await self._request_raw(0x011C, 0x011D, payload)
+        return data[-1] if data else None

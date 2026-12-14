@@ -8,6 +8,8 @@ CONF_REQUIRE_CODE_DISARM = "require_code_disarm"
 CONF_ENABLE_BYPASS = "enable_bypass"
 CONF_HOME_SECTIONS = "home_sections"
 CONF_SECTION_NAMES = "section_names"
+# Outputs that Home Assistant may switch, for example "3,4". Empty by default.
+CONF_OUTPUTS = "outputs"
 DEFAULT_PORT = 6502
 CONF_FIRE_ZONE_TYPES = "fire_zone_types"
 # Zone type numbers that are fire zones; to be confirmed on a real panel.

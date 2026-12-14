@@ -1,5 +1,35 @@
 # Changelog
 
+## 3.2.0
+
+**New**
+- Alarm notification: buttons *I'm on it* and *I can't* (everyone hears who) and *Call 112*; after *I'm on it* the
+  alarm notifications pause for 15 minutes and everyone gets a message with *Disarm alarm (code)*. The
+  quiet-for-15-minutes button is replaced by *I'm on it*
+- Alarm notification: a "no response" message when nobody responds within 5 minutes, also to extra phones
+- Alarm notification: panic buttons as a third kind of alarm, each kind with its own sound and Android channel, and
+  detector and section in the text from the panel's alarm event ("ROOK STUDIO · Section 1")
+- New blueprint *AlphaVision – faults and sabotage on your phone*: sabotage, faults, lost connection with the panel
+  and (optionally) arming and disarming, each with its own sound; sabotage, faults and the connection also to the
+  installer
+- Fault sensors from the panel's events: mains failure, panel battery, panel tamper, device battery low, device
+  mains failure, device tamper, wireless device missing, radio jamming, communication fault, smoke detector needs
+  cleaning, mySmartControl connection lost. *Unknown* until the first event; the last state comes back after a
+  restart. Each panel event on the bus now also carries a `type` (for example `mains_failure`) and a `category`
+- Panel information on the device page (firmware, model, serial number, MAC address), read once at start
+- *Panel clock* sensor (read every hour, with the difference from Home Assistant) and a *Set panel clock* button
+- Switches for outputs named in the options (empty by default; only outputs programmed for mySmartControl/GI,
+  never a siren output). Experimental
+- When adding the integration, panels on the network are found and offered, with address and port filled in
+- Diagnostics include the raw clock and output answers; serial number and MAC address are left out
+- Faults blueprint: a fault is also reported when its sensor goes from *unknown* to on, and not again after a
+  restart or reload
+- New blueprint *AlphaVision – arm and disarm on a schedule*: arm at a set time on chosen days, optionally disarm
+  (only when armed, never during an alarm), a warning beforehand, a message when the panel did not arm, and
+  optionally no arming when someone is home. The panel's own time switch cannot be reached over the interface
+- *Set panel clock* is off by default and only writes when the panel's clock reads within a day of Home
+  Assistant's; afterwards it checks the new time
+
 ## 3.1.0
 
 **New**

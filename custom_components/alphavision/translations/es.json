@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Conectar con la central de alarma",
-        "description": "Active primero la interfaz genérica en la central (TCP, cifrado básico). Solo es posible una conexión a la vez: cierre el software de instalación mientras Home Assistant esté conectado.",
-        "data": {
-          "name": "Nombre",
-          "host": "Host",
-          "port": "Puerto",
-          "shared_key": "Clave de cifrado",
-          "user_code": "Código de usuario de la central (opcional, para armar/desarmar con un clic)"
-        }
-      },
       "reconfigure": {
         "title": "Cambiar dirección",
         "data": {
@@ -24,6 +13,24 @@
         "description": "La central ya no acepta la clave de cifrado. Introduzca la clave configurada en la interfaz genérica de la central.",
         "data": {
           "shared_key": "Clave de cifrado"
+        }
+      },
+      "manual": {
+        "title": "Conectar con la central de alarma",
+        "description": "Active primero la interfaz genérica en la central (TCP, cifrado básico). Solo es posible una conexión a la vez: cierre el software de instalación mientras Home Assistant esté conectado.",
+        "data": {
+          "name": "Nombre",
+          "host": "Host",
+          "port": "Puerto",
+          "shared_key": "Clave de cifrado",
+          "user_code": "Código de usuario de la central (opcional, para armar/desarmar con un clic)"
+        }
+      },
+      "pick": {
+        "title": "Central de alarma encontrada",
+        "description": "Elija la central encontrada en la red o escriba la dirección usted mismo.",
+        "data": {
+          "panel": "Central"
         }
       }
     },
@@ -40,7 +47,7 @@
     "step": {
       "init": {
         "title": "Opciones de la central",
-        "description": "Deje el código y la clave vacíos para conservar los valores guardados. Tipos de zona de incendio: números de tipo de zona (vea los atributos de la zona) que cuentan como incendio; las zonas con humo o incendio en el nombre siempre cuentan. Nombres de las áreas: solo si la central no los da.",
+        "description": "Deje el código y la clave vacíos para conservar los valores guardados. Tipos de zona de incendio: números de tipo de zona (vea los atributos de la zona) que cuentan como incendio; las zonas con humo o incendio en el nombre siempre cuentan. Nombres de las áreas: solo si la central no los da. Salidas: solo salidas programadas para mySmartControl/GI en la central; déjelo vacío si tiene dudas.",
         "data": {
           "user_code": "Código de usuario de la central",
           "shared_key": "Clave de cifrado",
@@ -49,7 +56,8 @@
           "home_sections": "Secciones para Casa y Noche (separadas por comas)",
           "fire_zone_types": "Tipos de zona de incendio (números separados por comas)",
           "enable_bypass": "Mostrar interruptores de anulación (nunca para zonas de incendio)",
-          "section_names": "Nombres de las áreas, si la central no los da (por ejemplo 1=Casa, 2=Garaje)"
+          "section_names": "Nombres de las áreas, si la central no los da (por ejemplo 1=Casa, 2=Garaje)",
+          "outputs": "Salidas que Home Assistant puede conmutar (números separados por comas; nunca una salida de sirena)"
         }
       }
     }
@@ -78,6 +86,39 @@
       },
       "intrusion": {
         "name": "Alarma de intrusión"
+      },
+      "fault_mains": {
+        "name": "Fallo de red"
+      },
+      "fault_battery": {
+        "name": "Batería de la central"
+      },
+      "fault_panel_tamper": {
+        "name": "Sabotaje de la central"
+      },
+      "fault_device_battery": {
+        "name": "Batería baja de dispositivo"
+      },
+      "fault_device_mains": {
+        "name": "Fallo de red de dispositivo"
+      },
+      "fault_device_tamper": {
+        "name": "Sabotaje de dispositivo"
+      },
+      "fault_supervision": {
+        "name": "Dispositivo inalámbrico sin señal"
+      },
+      "fault_jamming": {
+        "name": "Interferencia de radio"
+      },
+      "fault_communication": {
+        "name": "Fallo de comunicación"
+      },
+      "fault_smoke_dirty": {
+        "name": "Detector de humo sucio"
+      },
+      "fault_cloud": {
+        "name": "Conexión mySmartControl perdida"
       }
     },
     "sensor": {
@@ -89,6 +130,9 @@
       },
       "device_status": {
         "name": "Estado de dispositivos (sin procesar)"
+      },
+      "panel_clock": {
+        "name": "Reloj de la central"
       }
     },
     "switch": {
@@ -97,11 +141,17 @@
       },
       "bypass": {
         "name": "Anular"
+      },
+      "output": {
+        "name": "Salida {output}"
       }
     },
     "button": {
       "clear_alarm_memory": {
         "name": "Borrar memoria de alarma"
+      },
+      "sync_clock": {
+        "name": "Poner en hora la central"
       }
     }
   },
@@ -117,6 +167,13 @@
     "zone_tamper": {
       "title": "{title}: sabotaje en {zone}",
       "description": "El detector {zone} indica sabotaje: se ha abierto, retirado o tapado. Este aviso desaparece cuando el detector vuelve a estar en orden."
+    }
+  },
+  "selector": {
+    "panel": {
+      "options": {
+        "manual": "Escribir la dirección yo mismo"
+      }
     }
   }
 }

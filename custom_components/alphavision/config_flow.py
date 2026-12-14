@@ -23,14 +23,23 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .client import AlphaVisionClient
+from .discovery import async_discover
 from .const import (
     CONF_ENABLE_BYPASS,
     CONF_FIRE_ZONE_TYPES,
     DEFAULT_FIRE_ZONE_TYPES,
     CONF_HOME_SECTIONS,
+    CONF_OUTPUTS,
     CONF_REQUIRE_CODE_ARM,
     CONF_REQUIRE_CODE_DISARM,
     CONF_SECTION_NAMES,
@@ -45,12 +54,15 @@ from .const import (
 
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
-def _user_schema(name: str) -> vol.Schema:
+MANUAL = "manual"
+
+
+def _user_schema(name: str, host: str | None = None, port: int = DEFAULT_PORT) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_NAME, default=name): str,
-            vol.Required(CONF_HOST): str,
-            vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+            vol.Required(CONF_HOST, **({"default": host} if host else {})): str,
+            vol.Required(CONF_PORT, default=port): int,
             vol.Optional(CONF_SHARED_KEY): SECRET,
             vol.Optional(CONF_USER_CODE): SECRET,
         }
@@ -62,11 +74,57 @@ def _user_schema(name: str) -> vol.Schema:
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
+    def __init__(self) -> None:
+        self._found: dict[str, dict] = {}
+        self._chosen: dict | None = None
+
+    def _configured(self, panel: dict) -> bool:
+        """Whether a found panel is already set up (by MAC address or address)."""
+        for entry in self._async_current_entries(include_ignore=False):
+            if entry.unique_id in (panel["mac"], f"{panel['host']}:{panel['port']}"):
+                return True
+            if entry.data.get(CONF_HOST) == panel["host"]:
+                return True
+        return False
+
     async def async_step_user(self, user_input=None):
-        errors = {}
+        """Look for panels on the network first; the address can always be typed."""
+        found = [p for p in await async_discover() if p["port"] and not self._configured(p)]
+        if not found:
+            return await self.async_step_manual()
+        self._found = {p["mac"]: p for p in found}
+        return await self.async_step_pick()
+
+    async def async_step_pick(self, user_input=None):
         if user_input is not None:
-            await self.async_set_unique_id(f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}")
-            self._abort_if_unique_id_configured()
+            self._chosen = self._found.get(user_input["panel"])
+            return await self.async_step_manual()
+        options = [
+            SelectOptionDict(value=mac, label=f"{p['model']} {p.get('version') or ''} ({p['host']})".replace("  ", " "))
+            for mac, p in self._found.items()
+        ]
+        options.append(SelectOptionDict(value=MANUAL, label=MANUAL))
+        schema = vol.Schema(
+            {
+                vol.Required("panel", default=options[0]["value"]): SelectSelector(
+                    SelectSelectorConfig(options=options, translation_key="panel")
+                )
+            }
+        )
+        return self.async_show_form(step_id="pick", data_schema=schema)
+
+    async def async_step_manual(self, user_input=None):
+        errors = {}
+        chosen = self._chosen
+        if user_input is not None:
+            if chosen and chosen["host"] == user_input[CONF_HOST]:
+                await self.async_set_unique_id(chosen["mac"])
+                self._abort_if_unique_id_configured(
+                    updates={CONF_HOST: user_input[CONF_HOST], CONF_PORT: user_input[CONF_PORT]}
+                )
+            else:
+                await self.async_set_unique_id(f"{user_input[CONF_HOST]}:{user_input[CONF_PORT]}")
+                self._abort_if_unique_id_configured()
             client = AlphaVisionClient(user_input[CONF_HOST], user_input[CONF_PORT], user_input.get(CONF_SHARED_KEY))
             try:
                 if await client.connect():
@@ -76,7 +134,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
                 errors["base"] = "cannot_connect"
-        return self.async_show_form(step_id="user", data_schema=_user_schema(self._default_name()), errors=errors)
+        schema = (
+            _user_schema(self._default_name(), chosen["host"], chosen["port"])
+            if chosen
+            else _user_schema(self._default_name())
+        )
+        return self.async_show_form(step_id="manual", data_schema=schema, errors=errors)
 
     def _default_name(self) -> str:
         """Name of the panel device, in the language of Home Assistant."""
@@ -167,6 +230,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_FIRE_ZONE_TYPES, default=opt(CONF_FIRE_ZONE_TYPES, DEFAULT_FIRE_ZONE_TYPES)
                     ): str,
                     vol.Required(CONF_ENABLE_BYPASS, default=opt(CONF_ENABLE_BYPASS, False)): bool,
+                    vol.Optional(CONF_OUTPUTS, default=opt(CONF_OUTPUTS, "")): str,
                 }
             ),
         )

@@ -1,17 +1,6 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Verbinden met de alarmcentrale",
-        "description": "Zet eerst de generieke interface aan op de centrale (TCP, basisversleuteling). Er kan maar één verbinding tegelijk zijn: sluit de installatiesoftware zolang Home Assistant verbonden is.",
-        "data": {
-          "name": "Naam",
-          "host": "Host",
-          "port": "Poort",
-          "shared_key": "Versleutelingssleutel",
-          "user_code": "Gebruikerscode van de centrale (optioneel, voor in-/uitschakelen met één klik)"
-        }
-      },
       "reconfigure": {
         "title": "Adres wijzigen",
         "data": {
@@ -24,6 +13,24 @@
         "description": "De centrale accepteert de versleutelingssleutel niet meer. Voer de sleutel in die in de generieke interface van de centrale staat.",
         "data": {
           "shared_key": "Versleutelingssleutel"
+        }
+      },
+      "manual": {
+        "title": "Verbinden met de alarmcentrale",
+        "description": "Zet eerst de generieke interface aan op de centrale (TCP, basisversleuteling). Er kan maar één verbinding tegelijk zijn: sluit de installatiesoftware zolang Home Assistant verbonden is.",
+        "data": {
+          "name": "Naam",
+          "host": "Host",
+          "port": "Poort",
+          "shared_key": "Versleutelingssleutel",
+          "user_code": "Gebruikerscode van de centrale (optioneel, voor in-/uitschakelen met één klik)"
+        }
+      },
+      "pick": {
+        "title": "Alarmcentrale gevonden",
+        "description": "Kies de centrale die op het netwerk is gevonden, of typ het adres zelf.",
+        "data": {
+          "panel": "Centrale"
         }
       }
     },
@@ -40,7 +47,7 @@
     "step": {
       "init": {
         "title": "Opties alarmcentrale",
-        "description": "Laat code en sleutel leeg om de opgeslagen waarden te houden. Brandzonetypes: zonetypenummers (zie de kenmerken van een zone) die als brandzone tellen; zones met rook of brand in de naam tellen altijd. Sectienamen: alleen nodig als de centrale ze niet geeft.",
+        "description": "Laat code en sleutel leeg om de opgeslagen waarden te houden. Brandzonetypes: zonetypenummers (zie de kenmerken van een zone) die als brandzone tellen; zones met rook of brand in de naam tellen altijd. Sectienamen: alleen nodig als de centrale ze niet geeft. Uitgangen: alleen uitgangen die in de centrale voor mySmartControl/GI zijn ingesteld; laat leeg bij twijfel.",
         "data": {
           "user_code": "Gebruikerscode van de centrale",
           "shared_key": "Versleutelingssleutel",
@@ -49,7 +56,8 @@
           "home_sections": "Secties voor Thuis en Nacht (met komma's)",
           "fire_zone_types": "Brandzonetypes (nummers met komma's)",
           "enable_bypass": "Overbruggingsschakelaars tonen (nooit voor brandzones)",
-          "section_names": "Sectienamen, als de centrale ze niet geeft (bijvoorbeeld 1=Huis, 2=Garage)"
+          "section_names": "Sectienamen, als de centrale ze niet geeft (bijvoorbeeld 1=Huis, 2=Garage)",
+          "outputs": "Uitgangen die Home Assistant mag schakelen (nummers met komma's; nooit een sirene-uitgang)"
         }
       }
     }
@@ -78,6 +86,39 @@
       },
       "intrusion": {
         "name": "Inbraakalarm"
+      },
+      "fault_mains": {
+        "name": "230V-uitval"
+      },
+      "fault_battery": {
+        "name": "Accu centrale"
+      },
+      "fault_panel_tamper": {
+        "name": "Sabotage centrale"
+      },
+      "fault_device_battery": {
+        "name": "Batterij apparaat laag"
+      },
+      "fault_device_mains": {
+        "name": "230V-uitval apparaat"
+      },
+      "fault_device_tamper": {
+        "name": "Sabotage apparaat"
+      },
+      "fault_supervision": {
+        "name": "Draadloos apparaat niet gezien"
+      },
+      "fault_jamming": {
+        "name": "Radiostoring"
+      },
+      "fault_communication": {
+        "name": "Communicatiestoring"
+      },
+      "fault_smoke_dirty": {
+        "name": "Rookmelder moet schoon"
+      },
+      "fault_cloud": {
+        "name": "Verbinding mySmartControl weg"
       }
     },
     "sensor": {
@@ -89,6 +130,9 @@
       },
       "device_status": {
         "name": "Apparaatstatus (ruw)"
+      },
+      "panel_clock": {
+        "name": "Klok centrale"
       }
     },
     "switch": {
@@ -97,11 +141,17 @@
       },
       "bypass": {
         "name": "Overbruggen"
+      },
+      "output": {
+        "name": "Uitgang {output}"
       }
     },
     "button": {
       "clear_alarm_memory": {
         "name": "Alarmgeheugen wissen"
+      },
+      "sync_clock": {
+        "name": "Klok centrale gelijkzetten"
       }
     }
   },
@@ -117,6 +167,13 @@
     "zone_tamper": {
       "title": "{title}: sabotage bij {zone}",
       "description": "De melder {zone} meldt sabotage: hij is geopend, verwijderd of afgedekt. Deze melding verdwijnt zodra de melder weer in orde is."
+    }
+  },
+  "selector": {
+    "panel": {
+      "options": {
+        "manual": "Zelf het adres typen"
+      }
     }
   }
 }
